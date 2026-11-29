@@ -42,8 +42,8 @@ html,body{
 
 body{
   font-family:'Cairo',system-ui,-apple-system,sans-serif;
-  font-size:18px;
-  line-height:1.55;
+  font-size:19px;
+  line-height:1.58;
   color:var(--noir);
   padding-top:env(safe-area-inset-top);
   -webkit-font-smoothing:antialiased;
@@ -51,7 +51,7 @@ body{
 
 button,input,select,textarea{
   font-family:inherit;
-  font-size:18px;
+  font-size:19px;
   color:var(--noir);
 }
 
@@ -59,6 +59,7 @@ button,input,select,textarea{
   min-height:100vh;
   display:flex;
   flex-direction:column;
+  width:100%;
   max-width:720px;
   margin:0 auto;
   background:var(--silver);
@@ -78,11 +79,11 @@ button,input,select,textarea{
 .top{
   background:linear-gradient(135deg,#FFFFFF 0%,var(--silver-top) 65%,rgba(0,159,227,0.16) 100%);
   color:var(--noir);
-  padding:12px 14px;
+  padding:14px 16px;
   display:flex;
   align-items:center;
   justify-content:space-between;
-  gap:10px;
+  gap:12px;
   border-bottom:2px solid var(--line);
   border-bottom-left-radius:18px;
   border-bottom-right-radius:18px;
@@ -95,13 +96,13 @@ button,input,select,textarea{
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:3px;
+  gap:4px;
   flex-shrink:0;
 }
 
 .brand-logo{
-  width:64px;
-  height:56px;
+  width:74px;
+  height:64px;
   object-fit:contain;
   background:transparent;
   border:none;
@@ -112,9 +113,9 @@ button,input,select,textarea{
 }
 
 .brand-role-caption{
-  font-size:14px;
+  font-size:16px;
   font-weight:800;
-  line-height:1.2;
+  line-height:1.25;
   color:var(--noir);
   white-space:nowrap;
   letter-spacing:0.01em;
@@ -134,14 +135,14 @@ button,input,select,textarea{
 }
 
 .ghost{
-  min-width:46px;
-  min-height:46px;
-  padding:0 12px;
+  min-width:50px;
+  min-height:50px;
+  padding:0 15px;
   border-radius:12px;
   border:1.5px solid var(--cyan);
   background:var(--card);
   color:var(--noir);
-  font-size:16px;
+  font-size:17px;
   font-weight:800;
   cursor:pointer;
   flex-shrink:0;
@@ -156,18 +157,18 @@ button,input,select,textarea{
 /* المحتوى الرئيسي الفضي */
 main{
   flex:1;
-  padding:16px;
+  padding:18px;
   display:flex;
   flex-direction:column;
-  gap:14px;
-  padding-bottom:28px;
+  gap:16px;
+  padding-bottom:30px;
   background:var(--silver);
 }
 
 .grid{
   display:grid;
   grid-template-columns:1fr 1fr;
-  gap:12px;
+  gap:14px;
 }
 
 /* البطاقات البيضاء بحدود CMYK */
@@ -175,7 +176,7 @@ main{
   background:var(--card);
   border:1px solid var(--line);
   border-radius:16px;
-  padding:15px 16px;
+  padding:17px 18px;
   color:var(--noir);
   box-shadow:var(--shadow-sm);
 }
@@ -188,7 +189,7 @@ main{
 .card small{
   display:block;
   color:var(--noir);
-  font-size:16px;
+  font-size:17px;
   font-weight:700;
 }
 
@@ -197,7 +198,7 @@ main{
 [class*="num"],
 .count,
 .stat-num{
-  font-size:38px;
+  font-size:44px;
   font-weight:800;
   line-height:1.2;
   margin-top:6px;
@@ -207,7 +208,7 @@ main{
 }
 
 h2{
-  font-size:20px;
+  font-size:23px;
   font-weight:800;
   margin:0;
   color:var(--noir);
@@ -219,10 +220,10 @@ h2{
   justify-content:space-between;
   align-items:center;
   gap:10px;
-  padding:12px 0;
+  padding:13px 0;
   border-bottom:1px solid var(--line);
   color:var(--noir);
-  font-size:18px;
+  font-size:19px;
 }
 
 .row:last-child{
@@ -231,10 +232,10 @@ h2{
 }
 
 .badge{
-  font-size:15px;
+  font-size:16px;
   font-weight:800;
   border-radius:999px;
-  padding:4px 12px;
+  padding:5px 14px;
   background:var(--cyan-soft);
   color:var(--noir);
   border:1px solid var(--cyan);
@@ -254,184 +255,4 @@ h2{
   grid-auto-flow:column;
   grid-auto-columns:1fr;
   background:var(--card);
-  border-top:2px solid var(--line);
-  padding:6px 8px calc(8px + env(safe-area-inset-bottom));
-  position:sticky;
-  bottom:0;
-  z-index:20;
-}
-
-.nav button{
-  min-height:58px;
-  border:0;
-  border-radius:12px;
-  background:transparent;
-  color:var(--noir);
-  font-size:15px;
-  font-weight:700;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:2px;
-  cursor:pointer;
-}
-
-.nav button.on{
-  color:var(--noir);
-  background:var(--yellow-soft);
-  border:1.5px solid var(--cyan);
-  font-weight:800;
-}
-
-/* تسجيل الدخول والنماذج */
-.login{
-  margin:auto;
-  width:100%;
-  max-width:400px;
-  padding:24px;
-  display:flex;
-  flex-direction:column;
-  gap:12px;
-  background:var(--card);
-  border:1px solid var(--line);
-  border-top:4px solid var(--magenta);
-  border-radius:18px;
-  box-shadow:var(--shadow-md);
-}
-
-.login h1{
-  margin:0;
-  font-size:28px;
-  font-weight:800;
-  color:var(--noir);
-}
-
-.login input,.f input,.f select,.f textarea{
-  min-height:52px;
-  border:1.5px solid var(--line);
-  border-radius:12px;
-  padding:10px 14px;
-  background:var(--card);
-  color:var(--noir);
-  font-size:18px;
-  width:100%;
-  font-variant-numeric:tabular-nums;
-}
-
-.login input:focus,.f input:focus,.f select:focus,.f textarea:focus{
-  outline:none;
-  border-color:var(--cyan);
-  box-shadow:0 0 0 3px var(--cyan-soft);
-}
-
-input[type="file"]::file-selector-button{
-  font-family:inherit;
-  font-size:16px;
-  font-weight:800;
-  color:var(--noir);
-  background:var(--yellow-soft);
-  border:1px solid var(--cyan);
-  border-radius:9px;
-  padding:6px 12px;
-  margin-inline-end:10px;
-  cursor:pointer;
-}
-
-.btn{
-  min-height:52px;
-  border:0;
-  border-radius:12px;
-  background:linear-gradient(135deg,var(--cyan),var(--magenta));
-  color:var(--noir);
-  font-size:18px;
-  font-weight:800;
-  cursor:pointer;
-  padding:0 16px;
-  box-shadow:var(--shadow-sm);
-}
-
-.btn.out{
-  background:var(--card);
-  color:var(--noir);
-  border:1.5px solid var(--cyan);
-}
-
-.err{
-  color:var(--noir);
-  background:var(--magenta-soft);
-  border-inline-start:4px solid var(--magenta);
-  padding:6px 12px;
-  border-radius:8px;
-  font-size:16px;
-  font-weight:700;
-  min-height:20px;
-}
-
-.muted{
-  color:var(--noir);
-  font-size:16px;
-  font-weight:600;
-  text-align:center;
-  padding:12px;
-}
-
-.f{
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-
-:focus-visible{
-  outline:3px solid var(--cyan);
-  outline-offset:2px;
-}
-</style>
-</head>
-<body>
-<div id="app"></div>
-<script type="module">
-const getManagerCaption = () => {
-  const lang = (document.documentElement.lang || localStorage.getItem('lang') || 'ar').toLowerCase();
-  return lang.startsWith('fr') ? 'Écran Directeur' : 'شاشة المدير';
-};
-
-const updateHeader = () => {
-  const top = document.querySelector('#app .top');
-  if (!top) return;
-
-  let stack = top.querySelector('.brand-stack');
-  if (!stack) {
-    stack = document.createElement('div');
-    stack.className = 'brand-stack';
-
-    const img = document.createElement('img');
-    img.className = 'brand-logo';
-    img.src = 'logo.png?v=5';
-    img.alt = 'طيف';
-    img.onerror = () => img.remove();
-
-    const caption = document.createElement('span');
-    caption.className = 'brand-role-caption';
-    caption.textContent = getManagerCaption();
-
-    stack.append(img, caption);
-    top.prepend(stack);
-  } else {
-    const caption = stack.querySelector('.brand-role-caption');
-    const desired = getManagerCaption();
-    if (caption && caption.textContent !== desired) {
-      caption.textContent = desired;
-    }
-  }
-};
-
-const appRoot = document.getElementById('app');
-new MutationObserver(updateHeader).observe(appRoot, { childList: true, subtree: true });
-new MutationObserver(updateHeader).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] });
-window.addEventListener('DOMContentLoaded', updateHeader);
-window.addEventListener('storage', updateHeader);
-</script>
-<script type="module" src="app.js"></script>
-</body>
-</html>
+  border-top:2px solid var(--line
