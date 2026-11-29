@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TAIF PRINT ERP</title>
+<meta name="theme-color" content="#0F294A">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<style>
+:root{
+  --navy:#0F294A;
+  --navy-2:#1C4373;
+  --bg:#F1F5F9;
+  --card:#FFFFFF;
+  --line:#E2E8F0;
+  --ink:#0F172A;
+  --mute:#64748B;
+  --blue:#2563EB;
+  --green:#0F766E;
+  --red:#B42318;
+  --amber:#B54708;
+  --shadow-sm:0 4px 14px rgba(15,23,42,0.05);
+  --shadow-md:0 10px 26px rgba(15,23,42,0.08);
+}
+
+*{box-sizing:border-box}
+
+html,body{
+  margin:0;
+  min-height:100%;
+  background:var(--bg);
+  color:var(--ink);
+}
+
+body{
+  font-family:'Cairo',system-ui,-apple-system,sans-serif;
+  line-height:1.55;
+  padding-top:env(safe-area-inset-top);
+  -webkit-font-smoothing:antialiased;
+}
+
+button,input,select,textarea{
+  font-family:inherit;
+  font-size:16px;
+}
+
+#app{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  max-width:720px;
+  margin:0 auto;
+}
+
+/* الشريط العلوي */
+.top{
+  background:linear-gradient(135deg,var(--navy),var(--navy-2));
+  color:#fff;
+  padding:16px 18px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  box-shadow:0 6px 20px rgba(15,41,74,0.18);
+  border-bottom-left-radius:18px;
+  border-bottom-right-radius:18px;
+}
+
+.top .t{
+  flex:1;
+  min-width:0;
+}
+
+.top small{
+  display:block;
+  color:#CBD5E1;
+  font-size:12px;
+  font-weight:600;
+}
+
+.top b{
+  font-size:19px;
+  font-weight:800;
+  letter-spacing:-0.2px;
+}
+
+.ghost{
+  min-width:44px;
+  min-height:42px;
+  padding:0 12px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,0.25);
+  background:rgba(255,255,255,0.10);
+  color:#fff;
+  font-weight:700;
+  cursor:pointer;
+  transition:background 0.2s ease,transform 0.15s ease,border-color 0.2s ease;
+}
+
+.ghost:hover{
+  background:rgba(255,255,255,0.20);
+  border-color:rgba(255,255,255,0.4);
+}
+
+.ghost:active{
+  transform:scale(0.97);
+}
+
+/* المحتوى الرئيسي */
+main{
+  flex:1;
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  padding-bottom:24px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+
+/* البطاقات */
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:14px 16px;
+  box-shadow:var(--shadow-sm);
+  transition:transform 0.18s ease,box-shadow 0.18s ease,border-color 0.18s ease;
+}
+
+.card:hover{
+  transform:translateY(-1px);
+  box-shadow:var(--shadow-md);
+  border-color:#CBD5E1;
+}
+
+.card small{
+  color:var(--mute);
+  font-size:13px;
+  font-weight:600;
+  display:block;
+}
+
+.num{
+  font-size:28px;
+  font-weight:800;
+  line-height:1.25;
+  margin-top:4px;
+}
+
+h2{
+  font-size:16px;
+  font-weight:700;
+  margin:0;
+  color:var(--ink);
+}
+
+/* الصفوف والقوائم */
+.row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:10px 0;
+  border-bottom:1px solid var(--line);
+}
+
+.row:last-child{
+  border:0;
+  padding-bottom:2px;
+}
+
+/* الشارات والحالات */
+.badge{
+  font-size:12px;
+  font-weight:700;
+  border-radius:999px;
+  padding:3px 11px;
+  background:#EFF6FF;
+  color:var(--blue);
+  white-space:nowrap;
+}
+
+.badge.late{
+  background:#FEE2E2;
+  color:var(--red);
+}
+
+/* شريط التنقل السفلي */
+.nav{
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:1fr;
+  background:rgba(255,255,255,0.96);
+  backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);
+  padding:6px 8px calc(8px + env(safe-area-inset-bottom));
+  position:sticky;
+  bottom:0;
+  z-index:20;
+  box-shadow:0 -6px 20px rgba(15,23,42,0.06);
+}
+
+.nav button{
+  min-height:56px;
+  border:0;
+  border-radius:12px;
+  background:transparent;
+  color:var(--mute);
+  font-size:12px;
+  font-weight:600;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  cursor:pointer;
+  transition:color 0.2s ease,background 0.2s ease;
+}
+
+.nav button.on{
+  color:var(--navy);
+  font-weight:800;
+  background:rgba(15,41,74,0.07);
+}
+
+/* صفحة تسجيل الدخول والنماذج */
+.login{
+  margin:auto;
+  width:100%;
+  max-width:380px;
+  padding:24px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:18px;
+  box-shadow:var(--shadow-md);
+}
+
+.login h1{
+  margin:0 0 4px;
+  font-size:24px;
+  font-weight:800;
+  color:var(--navy);
+}
+
+.login input,.f input,.f select,.f textarea{
+  min-height:48px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:10px 14px;
+  background:#F8FAFC;
+  color:var(--ink);
+  width:100%;
+  transition:border-color 0.2s ease,background 0.2s ease,box-shadow 0.2s ease;
+}
+
+.login input:focus,.f input:focus,.f select:focus,.f textarea:focus{
+  outline:none;
+  background:#fff;
+  border-color:var(--blue);
+  box-shadow:0 0 0 3px rgba(37,99,235,0.14);
+}
+
+.btn{
+  min-height:48px;
+  border:0;
+  border-radius:12px;
+  background:linear-gradient(135deg,var(--navy),var(--navy-2));
+  color:#fff;
+  font-weight:700;
+  cursor:pointer;
+  padding:0 16px;
+  box-shadow:0 6px 16px rgba(15,41,74,0.16);
+  transition:transform 0.15s ease,box-shadow 0.2s ease,opacity 0.2s ease;
+}
+
+.btn:hover{
+  box-shadow:0 8px 20px rgba(15,41,74,0.22);
+}
+
+.btn:active{
+  transform:scale(0.98);
+}
+
+.btn.out{
+  background:#fff;
+  color:var(--navy);
+  border:1px solid var(--line);
+  box-shadow:none;
+}
+
+.btn.out:hover{
+  background:#F8FAFC;
+  border-color:#CBD5E1;
+}
+
+.err{
+  color:var(--red);
+  font-size:14px;
+  font-weight:600;
+  min-height:20px;
+}
+
+.muted{
+  color:var(--mute);
+  font-size:14px;
+  text-align:center;
+  padding:14px;
+}
+
+.f{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+:focus-visible{
+  outline:3px solid rgba(37,99,235,0.45);
+  outline-offset:2px;
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
