@@ -255,4 +255,231 @@ h2{
   grid-auto-flow:column;
   grid-auto-columns:1fr;
   background:var(--card);
-  border-top:2px solid var(--line
+  border-top:2px solid var(--line);
+  padding:7px 8px calc(9px + env(safe-area-inset-bottom));
+  position:sticky;
+  bottom:0;
+  z-index:20;
+}
+
+.nav button{
+  min-height:62px;
+  border:0;
+  border-radius:12px;
+  background:transparent;
+  color:var(--noir);
+  font-size:16px;
+  font-weight:700;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  cursor:pointer;
+}
+
+.nav button.on{
+  color:var(--noir);
+  background:var(--yellow-soft);
+  border:1.5px solid var(--cyan);
+  font-weight:800;
+}
+
+/* تسجيل الدخول والنماذج */
+.login{
+  margin:auto;
+  width:100%;
+  max-width:440px;
+  padding:26px;
+  display:flex;
+  flex-direction:column;
+  gap:13px;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-top:4px solid var(--magenta);
+  border-radius:18px;
+  box-shadow:var(--shadow-md);
+}
+
+.login h1{
+  margin:0;
+  font-size:30px;
+  font-weight:800;
+  color:var(--noir);
+}
+
+.login input,.f input,.f select,.f textarea{
+  min-height:54px;
+  border:1.5px solid var(--line);
+  border-radius:12px;
+  padding:11px 15px;
+  background:var(--card);
+  color:var(--noir);
+  font-size:19px;
+  width:100%;
+  font-variant-numeric:tabular-nums;
+}
+
+.login input:focus,.f input:focus,.f select:focus,.f textarea:focus{
+  outline:none;
+  border-color:var(--cyan);
+  box-shadow:0 0 0 3px var(--cyan-soft);
+}
+
+input[type="file"]::file-selector-button{
+  font-family:inherit;
+  font-size:17px;
+  font-weight:800;
+  color:var(--noir);
+  background:var(--yellow-soft);
+  border:1px solid var(--cyan);
+  border-radius:9px;
+  padding:7px 14px;
+  margin-inline-end:10px;
+  cursor:pointer;
+}
+
+.btn{
+  min-height:56px;
+  border:0;
+  border-radius:12px;
+  background:linear-gradient(135deg,var(--cyan),var(--magenta));
+  color:var(--noir);
+  font-size:19px;
+  font-weight:800;
+  cursor:pointer;
+  padding:0 20px;
+  box-shadow:var(--shadow-sm);
+}
+
+.btn.out{
+  background:var(--card);
+  color:var(--noir);
+  border:1.5px solid var(--cyan);
+}
+
+.err{
+  color:var(--noir);
+  background:var(--magenta-soft);
+  border-inline-start:4px solid var(--magenta);
+  padding:7px 12px;
+  border-radius:8px;
+  font-size:17px;
+  font-weight:700;
+  min-height:20px;
+}
+
+.muted{
+  color:var(--noir);
+  font-size:17px;
+  font-weight:600;
+  text-align:center;
+  padding:12px;
+}
+
+.f{
+  display:flex;
+  flex-direction:column;
+  gap:11px;
+}
+
+/* توسيع الواجهة على شاشات الكمبيوتر لتملأ العرض بشكل مريح */
+@media (min-width:900px){
+  body{
+    font-size:20px;
+  }
+  #app{
+    max-width:100%;
+  }
+  .top{
+    padding:14px 30px;
+    border-radius:0 0 18px 18px;
+  }
+  .brand-logo{
+    width:82px;
+    height:70px;
+  }
+  .brand-role-caption{
+    font-size:17px;
+  }
+  h2{
+    font-size:25px;
+  }
+  .num,
+  [class*="num"],
+  .count,
+  .stat-num{
+    font-size:48px;
+  }
+  main{
+    padding:24px 30px 38px;
+    gap:20px;
+  }
+  .grid{
+    grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+    gap:18px;
+  }
+  .nav{
+    padding:8px 30px calc(10px + env(safe-area-inset-bottom));
+    gap:10px;
+  }
+  .nav button{
+    flex-direction:row;
+    gap:8px;
+    font-size:17px;
+  }
+}
+
+:focus-visible{
+  outline:3px solid var(--cyan);
+  outline-offset:2px;
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+const getManagerCaption = () => {
+  const lang = (document.documentElement.lang || localStorage.getItem('lang') || 'ar').toLowerCase();
+  return lang.startsWith('fr') ? 'Écran Directeur' : 'شاشة المدير';
+};
+
+const updateHeader = () => {
+  const top = document.querySelector('#app .top');
+  if (!top) return;
+
+  let stack = top.querySelector('.brand-stack');
+  if (!stack) {
+    stack = document.createElement('div');
+    stack.className = 'brand-stack';
+
+    const img = document.createElement('img');
+    img.className = 'brand-logo';
+    img.src = 'logo.png?v=5';
+    img.alt = 'طيف';
+    img.onerror = () => img.remove();
+
+    const caption = document.createElement('span');
+    caption.className = 'brand-role-caption';
+    caption.textContent = getManagerCaption();
+
+    stack.append(img, caption);
+    top.prepend(stack);
+  } else {
+    const caption = stack.querySelector('.brand-role-caption');
+    const desired = getManagerCaption();
+    if (caption && caption.textContent !== desired) {
+      caption.textContent = desired;
+    }
+  }
+};
+
+const appRoot = document.getElementById('app');
+new MutationObserver(updateHeader).observe(appRoot, { childList: true, subtree: true });
+new MutationObserver(updateHeader).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] });
+window.addEventListener('DOMContentLoaded', updateHeader);
+window.addEventListener('storage', updateHeader);
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
