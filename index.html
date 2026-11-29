@@ -4,31 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TAIF PRINT ERP</title>
-<meta name="theme-color" content="#009FE3">
-<link rel="icon" type="image/png" href="logo.png">
-<link rel="apple-touch-icon" href="logo.png">
+<meta name="theme-color" content="#E2E8F0">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
 <style>
 :root{
   --cyan:#009FE3;
-  --cyan-deep:#007BB5;
+  --cyan-soft:rgba(0,159,227,0.14);
   --magenta:#E6007E;
-  --magenta-deep:#B80064;
+  --magenta-soft:rgba(230,0,126,0.14);
   --yellow:#FACC15;
-  --yellow-ink:#9A6700;
+  --yellow-soft:rgba(250,204,21,0.22);
   --noir:#0B0D12;
-  --silver:#ECEFF4;
-  --silver-2:#E2E8F0;
+  --silver:#E5E9F0;
+  --silver-top:#DCE2EC;
   --card:#FFFFFF;
-  --line:#D8DFE9;
+  --line:#CBD5E1;
   --ink:#0B0D12;
-  --mute:#2E3542;
+  --mute:#0B0D12;
   --blue:var(--cyan);
-  --green:var(--cyan-deep);
+  --green:var(--cyan);
   --red:var(--magenta);
-  --amber:var(--yellow-ink);
-  --shadow-sm:0 6px 18px rgba(15,23,42,0.06);
-  --shadow-md:0 12px 28px rgba(15,23,42,0.10);
+  --amber:var(--yellow);
+  --shadow-sm:0 4px 14px rgba(11,13,18,0.06);
+  --shadow-md:0 10px 24px rgba(11,13,18,0.10);
 }
 
 *{box-sizing:border-box}
@@ -36,14 +34,14 @@
 html,body{
   margin:0;
   min-height:100%;
-  background:linear-gradient(180deg,var(--silver) 0%,var(--silver-2) 100%);
+  background:var(--silver);
   color:var(--noir);
 }
 
 body{
   font-family:'Cairo',system-ui,-apple-system,sans-serif;
-  font-size:19px;
-  line-height:1.65;
+  font-size:18px;
+  line-height:1.55;
   color:var(--noir);
   padding-top:env(safe-area-inset-top);
   -webkit-font-smoothing:antialiased;
@@ -51,7 +49,7 @@ body{
 
 button,input,select,textarea{
   font-family:inherit;
-  font-size:19px;
+  font-size:18px;
   color:var(--noir);
 }
 
@@ -64,7 +62,7 @@ button,input,select,textarea{
   background:var(--silver);
 }
 
-/* شريط CMYK الفاخر أعلى الشاشة */
+/* شريط CMYK الرفيع أعلى الواجهة */
 #app::before{
   content:"";
   display:block;
@@ -74,30 +72,18 @@ button,input,select,textarea{
   flex-shrink:0;
 }
 
-/* الشريط العلوي بتناغم Cyan / Magenta / Yellow */
+/* الشريط العلوي الفضي بلمسات CMYK ونصوص سوداء واضحة */
 .top{
-  background:linear-gradient(125deg,var(--cyan-deep) 0%,var(--cyan) 48%,var(--magenta) 100%);
+  background:linear-gradient(135deg,#FFFFFF 0%,var(--silver-top) 65%,rgba(0,159,227,0.16) 100%);
   color:var(--noir);
   padding:16px 18px;
   display:flex;
   align-items:center;
-  gap:12px;
-  border-bottom-left-radius:20px;
-  border-bottom-right-radius:20px;
-  box-shadow:0 8px 22px rgba(0,123,181,0.18);
-}
-
-.brand-logo{
-  height:54px;
-  width:auto;
-  max-width:128px;
-  object-fit:contain;
-  background:#FFFFFF;
-  padding:5px 9px;
-  border-radius:12px;
-  border:1.5px solid rgba(255,255,255,0.92);
-  box-shadow:0 4px 12px rgba(11,13,18,0.12);
-  flex-shrink:0;
+  gap:10px;
+  border-bottom:2px solid var(--line);
+  border-bottom-left-radius:18px;
+  border-bottom-right-radius:18px;
+  box-shadow:var(--shadow-sm);
 }
 
 .top .t{
@@ -106,46 +92,38 @@ button,input,select,textarea{
 }
 
 .top small{
+  display:block;
   color:var(--noir);
-  background:rgba(255,255,255,0.82);
-  display:inline-block;
-  padding:2px 10px;
-  border-radius:999px;
-  font-size:15px;
+  font-size:14px;
   font-weight:700;
-  margin-bottom:5px;
+  line-height:1.4;
 }
 
 .top b{
   display:block;
-  font-size:24px;
+  font-size:23px;
   font-weight:800;
-  letter-spacing:-0.2px;
   color:var(--noir);
+  line-height:1.3;
 }
 
 .ghost{
-  min-width:50px;
-  min-height:48px;
-  padding:0 14px;
+  min-width:48px;
+  min-height:46px;
+  padding:0 13px;
   border-radius:12px;
-  border:1.5px solid rgba(255,255,255,0.88);
-  background:rgba(255,255,255,0.90);
+  border:1.5px solid var(--cyan);
+  background:var(--card);
   color:var(--noir);
-  font-size:17px;
+  font-size:16px;
   font-weight:800;
   cursor:pointer;
-  transition:all 0.2s ease;
+  transition:background 0.2s ease,border-color 0.2s ease;
 }
 
 .ghost:hover{
-  background:var(--yellow);
-  border-color:var(--yellow);
-  color:var(--noir);
-}
-
-.ghost:active{
-  transform:scale(0.97);
+  background:var(--yellow-soft);
+  border-color:var(--magenta);
 }
 
 /* المحتوى الرئيسي الفضي */
@@ -155,7 +133,7 @@ main{
   display:flex;
   flex-direction:column;
   gap:14px;
-  padding-bottom:30px;
+  padding-bottom:28px;
   background:var(--silver);
 }
 
@@ -165,69 +143,47 @@ main{
   gap:12px;
 }
 
-/* البطاقات البيضاء بلمسات CMYK */
+/* البطاقات البيضاء بحدود CMYK */
 .card{
-  position:relative;
-  overflow:hidden;
   background:var(--card);
   border:1px solid var(--line);
   border-radius:16px;
-  padding:16px;
+  padding:15px 16px;
   color:var(--noir);
-  font-size:18px;
   box-shadow:var(--shadow-sm);
-  transition:transform 0.18s ease,box-shadow 0.18s ease;
-}
-
-.card:hover{
-  transform:translateY(-2px);
-  box-shadow:var(--shadow-md);
 }
 
 .grid .card:nth-child(4n+1){border-top:4px solid var(--cyan)}
 .grid .card:nth-child(4n+2){border-top:4px solid var(--magenta)}
 .grid .card:nth-child(4n+3){border-top:4px solid var(--yellow)}
-.grid .card:nth-child(4n+4){border-top:4px solid var(--cyan-deep)}
+.grid .card:nth-child(4n+4){border-top:4px solid var(--cyan)}
 
 .card small{
-  color:var(--noir);
-  font-size:17px;
-  font-weight:700;
   display:block;
+  color:var(--noir);
+  font-size:16px;
+  font-weight:700;
 }
 
-/* أرقام مكبرة جداً واحترافية باللون الأسود فقط */
+/* الأرقام باللون الأسود فقط ومكبرة بوضوح */
 .num,
 [class*="num"],
 .count,
 .stat-num{
-  font-size:42px;
+  font-size:38px;
   font-weight:800;
-  line-height:1.15;
+  line-height:1.2;
   margin-top:6px;
   color:var(--noir);
   font-variant-numeric:tabular-nums lining-nums;
   font-feature-settings:"tnum" 1,"lnum" 1;
-  letter-spacing:-0.6px;
 }
 
 h2{
-  font-size:21px;
+  font-size:20px;
   font-weight:800;
   margin:0;
   color:var(--noir);
-  display:flex;
-  align-items:center;
-  gap:8px;
-}
-
-h2::before{
-  content:"";
-  width:10px;
-  height:10px;
-  border-radius:50%;
-  background:linear-gradient(135deg,var(--cyan),var(--magenta),var(--yellow));
-  flex-shrink:0;
 }
 
 /* الصفوف والشارات */
@@ -236,7 +192,7 @@ h2::before{
   justify-content:space-between;
   align-items:center;
   gap:10px;
-  padding:13px 0;
+  padding:12px 0;
   border-bottom:1px solid var(--line);
   color:var(--noir);
   font-size:18px;
@@ -248,11 +204,11 @@ h2::before{
 }
 
 .badge{
-  font-size:16px;
+  font-size:15px;
   font-weight:800;
   border-radius:999px;
-  padding:4px 13px;
-  background:rgba(0,159,227,0.16);
+  padding:4px 12px;
+  background:var(--cyan-soft);
   color:var(--noir);
   border:1px solid var(--cyan);
   white-space:nowrap;
@@ -260,46 +216,43 @@ h2::before{
 }
 
 .badge.late{
-  background:rgba(230,0,126,0.16);
+  background:var(--magenta-soft);
   color:var(--noir);
   border-color:var(--magenta);
 }
 
-/* شريط التنقل السفلي الفضي والأبيض مع تمييز CMYK */
+/* شريط التنقل السفلي */
 .nav{
   display:grid;
   grid-auto-flow:column;
   grid-auto-columns:1fr;
-  background:rgba(255,255,255,0.96);
-  backdrop-filter:blur(12px);
+  background:var(--card);
   border-top:2px solid var(--line);
   padding:6px 8px calc(8px + env(safe-area-inset-bottom));
   position:sticky;
   bottom:0;
   z-index:20;
-  box-shadow:0 -8px 24px rgba(15,23,42,0.07);
 }
 
 .nav button{
-  min-height:62px;
+  min-height:58px;
   border:0;
   border-radius:12px;
   background:transparent;
   color:var(--noir);
-  font-size:16px;
+  font-size:15px;
   font-weight:700;
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:3px;
+  gap:2px;
   cursor:pointer;
-  transition:color 0.2s ease,background 0.2s ease,transform 0.15s ease;
 }
 
 .nav button.on{
   color:var(--noir);
-  background:linear-gradient(135deg,rgba(0,159,227,0.20),rgba(250,204,21,0.28));
+  background:var(--yellow-soft);
   border:1.5px solid var(--cyan);
   font-weight:800;
 }
@@ -308,7 +261,7 @@ h2::before{
 .login{
   margin:auto;
   width:100%;
-  max-width:410px;
+  max-width:400px;
   padding:24px;
   display:flex;
   flex-direction:column;
@@ -322,37 +275,36 @@ h2::before{
 
 .login h1{
   margin:0;
-  font-size:29px;
+  font-size:28px;
   font-weight:800;
   color:var(--noir);
 }
 
 .login input,.f input,.f select,.f textarea{
-  min-height:54px;
+  min-height:52px;
   border:1.5px solid var(--line);
   border-radius:12px;
-  padding:11px 14px;
+  padding:10px 14px;
   background:var(--card);
   color:var(--noir);
-  font-size:19px;
+  font-size:18px;
   width:100%;
   font-variant-numeric:tabular-nums;
-  transition:border-color 0.2s ease,box-shadow 0.2s ease;
 }
 
 .login input:focus,.f input:focus,.f select:focus,.f textarea:focus{
   outline:none;
   border-color:var(--cyan);
-  box-shadow:0 0 0 3px rgba(0,159,227,0.22);
+  box-shadow:0 0 0 3px var(--cyan-soft);
 }
 
 input[type="file"]::file-selector-button{
   font-family:inherit;
-  font-size:17px;
+  font-size:16px;
   font-weight:800;
   color:var(--noir);
-  background:linear-gradient(135deg,var(--cyan),var(--yellow));
-  border:1px solid var(--cyan-deep);
+  background:var(--yellow-soft);
+  border:1px solid var(--cyan);
   border-radius:9px;
   padding:6px 12px;
   margin-inline-end:10px;
@@ -360,53 +312,38 @@ input[type="file"]::file-selector-button{
 }
 
 .btn{
-  min-height:54px;
+  min-height:52px;
   border:0;
   border-radius:12px;
   background:linear-gradient(135deg,var(--cyan),var(--magenta));
   color:var(--noir);
-  font-size:19px;
+  font-size:18px;
   font-weight:800;
   cursor:pointer;
   padding:0 16px;
-  box-shadow:0 6px 18px rgba(0,159,227,0.20);
-  transition:transform 0.15s ease,box-shadow 0.2s ease;
-}
-
-.btn:hover{
-  box-shadow:0 8px 22px rgba(230,0,126,0.25);
-}
-
-.btn:active{
-  transform:scale(0.98);
+  box-shadow:var(--shadow-sm);
 }
 
 .btn.out{
   background:var(--card);
   color:var(--noir);
-  border:1.5px solid var(--cyan-deep);
-  box-shadow:none;
-}
-
-.btn.out:hover{
-  background:rgba(250,204,21,0.20);
-  border-color:var(--magenta);
+  border:1.5px solid var(--cyan);
 }
 
 .err{
   color:var(--noir);
-  background:rgba(230,0,126,0.14);
+  background:var(--magenta-soft);
   border-inline-start:4px solid var(--magenta);
   padding:6px 12px;
   border-radius:8px;
-  font-size:17px;
+  font-size:16px;
   font-weight:700;
-  min-height:22px;
+  min-height:20px;
 }
 
 .muted{
   color:var(--noir);
-  font-size:17px;
+  font-size:16px;
   font-weight:600;
   text-align:center;
   padding:12px;
@@ -426,22 +363,6 @@ input[type="file"]::file-selector-button{
 </head>
 <body>
 <div id="app"></div>
-<script type="module">
-// يضمن ظهور شعار طيف داخل الشريط العلوي حتى لو كان app.js هو من يبني محتوى #app
-const injectLogo = () => {
-  const top = document.querySelector('#app .top');
-  if (!top || top.querySelector('.brand-logo')) return;
-  const img = document.createElement('img');
-  img.className = 'brand-logo';
-  img.src = 'logo.png';
-  img.alt = 'طيف للطباعة والفن والخدمات';
-  top.prepend(img);
-};
-
-const observer = new MutationObserver(injectLogo);
-observer.observe(document.getElementById('app'), { childList: true, subtree: true });
-window.addEventListener('DOMContentLoaded', injectLogo);
-</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
