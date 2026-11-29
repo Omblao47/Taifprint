@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TAIF PRINT ERP</title>
 <meta name="theme-color" content="#E2E8F0">
-<link rel="icon" type="image/png" href="logo.png">
-<link rel="apple-touch-icon" href="logo.png">
+<link rel="icon" type="image/png" href="logo.png?v=3">
+<link rel="apple-touch-icon" href="logo.png?v=3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
 <style>
 :root{
@@ -81,40 +81,40 @@ button,input,select,textarea{
   padding:14px 16px;
   display:flex;
   align-items:center;
-  gap:10px;
+  gap:12px;
   border-bottom:2px solid var(--line);
   border-bottom-left-radius:18px;
   border-bottom-right-radius:18px;
   box-shadow:var(--shadow-sm);
 }
 
+/* شعار طيف مكبّر بخلفية فضية */
 .brand-logo{
-  width:56px;
-  height:56px;
+  width:72px;
+  height:72px;
   object-fit:contain;
-  border-radius:12px;
-  background:#0B0D12;
-  padding:4px;
+  border-radius:14px;
+  background:var(--silver);
+  padding:2px;
   border:1.5px solid var(--cyan);
+  box-shadow:var(--shadow-sm);
   flex-shrink:0;
 }
 
 .top .t{
   flex:1;
   min-width:0;
+  display:flex;
+  align-items:center;
 }
 
-.top small{
-  display:block;
-  color:var(--noir);
-  font-size:14px;
-  font-weight:700;
-  line-height:1.35;
+.top .t small{
+  display:none !important;
 }
 
-.top b{
+.top .t b{
   display:block;
-  font-size:22px;
+  font-size:24px;
   font-weight:800;
   color:var(--noir);
   line-height:1.25;
@@ -377,18 +377,35 @@ input[type="file"]::file-selector-button{
 <body>
 <div id="app"></div>
 <script type="module">
-const placeLogo = () => {
+const updateHeader = () => {
   const top = document.querySelector('#app .top');
-  if (!top || top.querySelector('.brand-logo')) return;
-  const img = document.createElement('img');
-  img.className = 'brand-logo';
-  img.src = 'logo.png';
-  img.alt = 'طيف';
-  img.onerror = () => img.remove();
-  top.prepend(img);
+  if (!top) return;
+
+  if (!top.querySelector('.brand-logo')) {
+    const img = document.createElement('img');
+    img.className = 'brand-logo';
+    img.src = 'logo.png?v=3';
+    img.alt = 'طيف';
+    img.onerror = () => img.remove();
+    top.prepend(img);
+  }
+
+  const titleBox = top.querySelector('.t');
+  if (titleBox) {
+    titleBox.querySelectorAll('small').forEach(el => el.remove());
+    let b = titleBox.querySelector('b');
+    if (!b) {
+      b = document.createElement('b');
+      titleBox.appendChild(b);
+    }
+    if (b.textContent.trim() !== 'شاشة المدير') {
+      b.textContent = 'شاشة المدير';
+    }
+  }
 };
-new MutationObserver(placeLogo).observe(document.getElementById('app'), { childList: true, subtree: true });
-window.addEventListener('DOMContentLoaded', placeLogo);
+
+new MutationObserver(updateHeader).observe(document.getElementById('app'), { childList: true, subtree: true });
+window.addEventListener('DOMContentLoaded', updateHeader);
 </script>
 <script type="module" src="app.js"></script>
 </body>
