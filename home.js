@@ -2,18 +2,10 @@ import { sb, S, t, esc, addText } from './core.js';
 
 addText({
   ar: {
-    backHome: 'العودة إلى الرئيسية',
-    filterNew: 'تصفية: طلبات جديدة',
-    filterLate: 'تصفية: طلبات متأخرة',
-    filterLow: 'تصفية: مواد منخفضة فقط',
-    allView: 'عرض الكل'
+    backHome: 'العودة إلى الرئيسية'
   },
   fr: {
-    backHome: "Retour à l'accueil",
-    filterNew: 'Filtre : Nouvelles commandes',
-    filterLate: 'Filtre : Commandes en retard',
-    filterLow: 'Filtre : Stock bas uniquement',
-    allView: 'Tout afficher'
+    backHome: "Retour à l'accueil"
   }
 });
 
@@ -39,52 +31,58 @@ export async function render(container) {
   container.innerHTML = `<div class="muted">${esc(t('loading'))}</div>`;
 
   try {
-    const branchId = S.profile?.branch_id || null;
+    let fiches = [];
 
-    // جلب الطلبيات من fiche_de_suivi
-    let ficheQuery = sb
+    // محاولة جلب البيانات بأمان مع معالجة أي اختلاف محتمل في الأعمدة
+    const res1 = await sb
       .from('fiche_de_suivi')
-      .select('id, numero_fiche, client, designation, date_livraison, status, created_at')
+      .select('*')
       .order('created_at', { ascending: false })
       .limit(100);
 
-    if (branchId) {
-      ficheQuery = ficheQuery.or(`branch_id.eq.${branchId},branch_id.is.null`);
+    if (!res1.error && Array.isArray(res1.data)) {
+      fiches = res1.data;
+    } else {
+      const res2 = await sb.from('fiche_de_suivi').select('*').limit(100);
+      if (res2.error) throw res2.error;
+      fiches = res2.data || [];
     }
 
-    const { data: fiches = [], error: ficheErr } = await ficheQuery;
-    if (ficheErr) throw ficheErr;
+    const branchId = S.profile?.branch_id || null;
+    if (branchId && fiches.some(r => r.branch_id)) {
+      const filteredByBranch = fiches.filter(r => !r.branch_id || r.branch_id === branchId);
+      if (filteredByBranch.length > 0) {
+        fiches = filteredByBranch;
+      }
+    }
 
     const todayStr = new Date().toISOString().slice(0, 10);
 
-    const newCount = fiches.filter(r =>
-      ['received', 'quoted', 'design', 'awaiting_approval', 'approved', ''].includes(String(r.status || '').toLowerCase())
-    ).length;
+    const newCount = fiches.filter(r => {
+      const st = String(r.status || '').toLowerCase();
+      return !st || ['received', 'quoted', 'design', 'awaiting_approval', 'approved', 'nouvelle'].includes(st);
+    }).length;
 
-    const inProdCount = fiches.filter(r =>
-      String(r.status || '').toLowerCase() === 'production'
-    ).length;
+    const inProdCount = fiches.filter(r => {
+      const st = String(r.status || '').toLowerCase();
+      return st === 'production' || st === 'en_production' || Boolean(r.prep_ctp || r.poste1_operateur);
+    }).length;
 
     const lateCount = fiches.filter(r => {
       const st = String(r.status || '').toLowerCase();
-      const notDone = !['ready', 'delivered', 'cancelled'].includes(st);
-      return notDone && r.date_livraison && String(r.date_livraison).slice(0, 10) < todayStr;
+      const notDone = !['ready', 'delivered', 'cancelled', 'livree', 'annulee'].includes(st);
+      const due = r.date_livraison ? String(r.date_livraison).slice(0, 10) : '';
+      return notDone && due && due < todayStr;
     }).length;
 
-    // جلب المواد منخفضة المخزون إن وجد جدول stock_balances / materials
     let lowStockCount = 0;
     try {
-      let matQuery = sb.from('materials').select('id, min_stock_sheets, active').eq('active', true);
-      if (branchId) matQuery = matQuery.or(`branch_id.eq.${branchId},branch_id.is.null`);
-      const { data: mats } = await matQuery;
-
-      if (Array.isArray(mats) && mats.length > 0) {
-        let balQuery = sb.from('stock_balances').select('material_id, available_sheets');
-        if (branchId) balQuery = balQuery.or(`branch_id.eq.${branchId},branch_id.is.null`);
-        const { data: bals } = await balQuery;
-
-        const balMap = new Map((bals || []).map(b => [b.material_id, Number(b.available_sheets || 0)]));
+      const { data: mats, error: matErr } = await sb.from('materials').select('*').limit(200);
+      if (!matErr && Array.isArray(mats) && mats.length > 0) {
+        const { data: bals } = await sb.from('stock_balances').select('*').limit(200);
+        const balMap = new Map((bals || []).map(b => [b.material_id, Number(b.available_sheets ?? 0)]));
         lowStockCount = mats.filter(m => {
+          if (m.active === false) return false;
           const minS = Number(m.min_stock_sheets ?? 0);
           const avail = balMap.get(m.id) ?? 0;
           return minS > 0 && avail <= minS;
@@ -104,16 +102,14 @@ export async function render(container) {
     const latestRows = fiches.slice(0, 6).map(item => {
       const stKey = String(item.status || 'received').toLowerCase();
       const stLabel = t('st')[stKey] || item.status || t('st').received;
-      const isLate =
-        !['ready', 'delivered', 'cancelled'].includes(stKey) &&
-        item.date_livraison &&
-        String(item.date_livraison).slice(0, 10) < todayStr;
+      const due = item.date_livraison ? String(item.date_livraison).slice(0, 10) : '';
+      const isLate = !['ready', 'delivered', 'cancelled'].includes(stKey) && due && due < todayStr;
 
       return `
         <div class="row">
           <div>
             <strong>${esc(item.numero_fiche || '—')}</strong> · ${esc(item.client || '')}
-            <div style="font-size:15px;font-weight:600;">${esc(item.designation || '')}</div>
+            <div style="font-size:16px;font-weight:600;">${esc(item.designation || '')}</div>
           </div>
           <span class="badge ${isLate ? 'late' : ''}">${esc(stLabel)}</span>
         </div>
@@ -150,7 +146,7 @@ export async function render(container) {
       };
     });
   } catch (err) {
-    console.error(err);
-    container.innerHTML = `<div class="err">${esc(t('err'))}</div>`;
+    console.error('Home render error:', err);
+    container.innerHTML = `<div class="err">${esc(t('err'))}: ${esc(err?.message || '')}</div>`;
   }
 }
