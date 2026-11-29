@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TAIF PRINT ERP</title>
+<meta name="theme-color" content="#0B0D12">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<style>
+:root{
+  --cyan:#009FE3;
+  --magenta:#E6007E;
+  --yellow:#FACC15;
+  --yellow-ink:#A16207;
+  --noir:#0B0D12;
+  --noir-2:#151A24;
+  --bg:#F6F7FA;
+  --card:#FFFFFF;
+  --line:#E6EAF2;
+  --ink:#111318;
+  --mute:#5F6777;
+  --blue:var(--cyan);
+  --green:var(--cyan);
+  --red:var(--magenta);
+  --amber:var(--yellow-ink);
+  --shadow-sm:0 6px 20px rgba(11,13,18,0.05);
+  --shadow-md:0 14px 32px rgba(11,13,18,0.10);
+}
+
+*{box-sizing:border-box}
+
+html,body{
+  margin:0;
+  min-height:100%;
+  background:var(--bg);
+  color:var(--ink);
+}
+
+body{
+  font-family:'Cairo',system-ui,-apple-system,sans-serif;
+  line-height:1.55;
+  padding-top:env(safe-area-inset-top);
+  -webkit-font-smoothing:antialiased;
+}
+
+button,input,select,textarea{
+  font-family:inherit;
+  font-size:16px;
+  color:var(--ink);
+}
+
+#app{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  max-width:720px;
+  margin:0 auto;
+  background:var(--bg);
+}
+
+/* شريط CMYK الفاخر أعلى الشاشة */
+#app::before{
+  content:"";
+  display:block;
+  height:4px;
+  width:100%;
+  background:linear-gradient(90deg,var(--cyan) 0%,var(--cyan) 25%,var(--magenta) 25%,var(--magenta) 50%,var(--yellow) 50%,var(--yellow) 75%,var(--noir) 75%,var(--noir) 100%);
+  flex-shrink:0;
+}
+
+/* الشريط العلوي Noir الفاخر */
+.top{
+  background:linear-gradient(135deg,var(--noir),var(--noir-2));
+  color:#FFFFFF;
+  padding:16px 18px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  border-bottom-left-radius:20px;
+  border-bottom-right-radius:20px;
+  box-shadow:0 10px 26px rgba(11,13,18,0.18);
+}
+
+.top .t{
+  flex:1;
+  min-width:0;
+}
+
+.top small{
+  display:block;
+  color:#C7D0E0;
+  font-size:12px;
+  font-weight:600;
+}
+
+.top b{
+  font-size:19px;
+  font-weight:800;
+  letter-spacing:-0.2px;
+  color:#FFFFFF;
+}
+
+.ghost{
+  min-width:44px;
+  min-height:42px;
+  padding:0 12px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,0.22);
+  background:rgba(255,255,255,0.06);
+  color:#FFFFFF;
+  font-weight:700;
+  cursor:pointer;
+  transition:all 0.2s ease;
+}
+
+.ghost:hover{
+  background:rgba(255,255,255,0.14);
+  border-color:var(--cyan);
+}
+
+.ghost:active{
+  transform:scale(0.97);
+}
+
+/* المحتوى الرئيسي */
+main{
+  flex:1;
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  padding-bottom:26px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+
+/* البطاقات الفاخرة بلمسات CMYK */
+.card{
+  position:relative;
+  overflow:hidden;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:14px 16px;
+  box-shadow:var(--shadow-sm);
+  transition:transform 0.18s ease,box-shadow 0.18s ease,border-color 0.18s ease;
+}
+
+.card:hover{
+  transform:translateY(-2px);
+  box-shadow:var(--shadow-md);
+}
+
+.grid .card:nth-child(1){border-top:3px solid var(--cyan)}
+.grid .card:nth-child(2){border-top:3px solid var(--magenta)}
+.grid .card:nth-child(3){border-top:3px solid var(--yellow)}
+.grid .card:nth-child(4){border-top:3px solid var(--noir)}
+
+.card small{
+  color:var(--mute);
+  font-size:13px;
+  font-weight:700;
+  display:block;
+}
+
+/* أرقام طباعية احترافية فاخرة */
+.num,
+[class*="num"],
+.count,
+.stat-num{
+  font-size:31px;
+  font-weight:800;
+  line-height:1.2;
+  margin-top:4px;
+  color:var(--noir);
+  font-variant-numeric:tabular-nums lining-nums;
+  font-feature-settings:"tnum" 1,"lnum" 1;
+  letter-spacing:-0.6px;
+}
+
+.grid .card:nth-child(1) .num{color:var(--cyan)}
+.grid .card:nth-child(2) .num{color:var(--magenta)}
+.grid .card:nth-child(3) .num{color:var(--yellow-ink)}
+.grid .card:nth-child(4) .num{color:var(--noir)}
+
+h2{
+  font-size:16px;
+  font-weight:800;
+  margin:0;
+  color:var(--noir);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+h2::before{
+  content:"";
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:linear-gradient(135deg,var(--cyan),var(--magenta));
+  flex-shrink:0;
+}
+
+/* الصفوف والشارات */
+.row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:11px 0;
+  border-bottom:1px solid var(--line);
+}
+
+.row:last-child{
+  border:0;
+  padding-bottom:2px;
+}
+
+.badge{
+  font-size:12px;
+  font-weight:700;
+  border-radius:999px;
+  padding:3px 11px;
+  background:rgba(0,159,227,0.10);
+  color:#0077AA;
+  border:1px solid rgba(0,159,227,0.25);
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+
+.badge.late{
+  background:rgba(230,0,126,0.12);
+  color:var(--magenta);
+  border-color:rgba(230,0,126,0.30);
+}
+
+/* شريط التنقل السفلي الفاخر */
+.nav{
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:1fr;
+  background:rgba(255,255,255,0.96);
+  backdrop-filter:blur(12px);
+  border-top:1px solid var(--line);
+  padding:6px 8px calc(8px + env(safe-area-inset-bottom));
+  position:sticky;
+  bottom:0;
+  z-index:20;
+  box-shadow:0 -8px 24px rgba(11,13,18,0.07);
+}
+
+.nav button{
+  min-height:56px;
+  border:0;
+  border-radius:12px;
+  background:transparent;
+  color:var(--mute);
+  font-size:12px;
+  font-weight:700;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  cursor:pointer;
+  transition:color 0.2s ease,background 0.2s ease,transform 0.15s ease;
+}
+
+.nav button.on{
+  color:#FFFFFF;
+  background:var(--noir);
+  font-weight:800;
+  box-shadow:0 4px 12px rgba(11,13,18,0.16);
+}
+
+/* تسجيل الدخول والنماذج */
+.login{
+  margin:auto;
+  width:100%;
+  max-width:380px;
+  padding:24px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-top:4px solid var(--magenta);
+  border-radius:18px;
+  box-shadow:var(--shadow-md);
+}
+
+.login h1{
+  margin:0;
+  font-size:24px;
+  font-weight:800;
+  color:var(--noir);
+}
+
+.login input,.f input,.f select,.f textarea{
+  min-height:48px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:10px 14px;
+  background:#FFFFFF;
+  color:var(--ink);
+  width:100%;
+  font-variant-numeric:tabular-nums;
+  transition:border-color 0.2s ease,box-shadow 0.2s ease;
+}
+
+.login input:focus,.f input:focus,.f select:focus,.f textarea:focus{
+  outline:none;
+  border-color:var(--cyan);
+  box-shadow:0 0 0 3px rgba(0,159,227,0.18);
+}
+
+input[type="file"]::file-selector-button{
+  font-family:inherit;
+  font-weight:700;
+  color:#FFFFFF;
+  background:var(--noir);
+  border:0;
+  border-radius:9px;
+  padding:6px 12px;
+  margin-inline-end:10px;
+  cursor:pointer;
+}
+
+.btn{
+  min-height:48px;
+  border:0;
+  border-radius:12px;
+  background:linear-gradient(135deg,var(--noir),var(--noir-2));
+  color:#FFFFFF;
+  font-weight:800;
+  cursor:pointer;
+  padding:0 16px;
+  box-shadow:0 6px 18px rgba(11,13,18,0.18);
+  transition:transform 0.15s ease,box-shadow 0.2s ease;
+}
+
+.btn:hover{
+  box-shadow:0 8px 22px rgba(11,13,18,0.25);
+}
+
+.btn:active{
+  transform:scale(0.98);
+}
+
+.btn.out{
+  background:#FFFFFF;
+  color:var(--noir);
+  border:1.5px solid var(--noir);
+  box-shadow:none;
+}
+
+.btn.out:hover{
+  background:rgba(0,159,227,0.08);
+  border-color:var(--cyan);
+}
+
+.err{
+  color:var(--magenta);
+  font-size:14px;
+  font-weight:700;
+  min-height:20px;
+}
+
+.muted{
+  color:var(--mute);
+  font-size:14px;
+  text-align:center;
+  padding:12px;
+}
+
+.f{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+:focus-visible{
+  outline:3px solid rgba(0,159,227,0.55);
+  outline-offset:2px;
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
