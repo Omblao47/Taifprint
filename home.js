@@ -1,152 +1,40 @@
-import { sb, S, t, esc, addText } from './core.js';
+import { sb, S, t, esc } from './core.js';
 
-addText({
-  ar: {
-    backHome: 'العودة إلى الرئيسية'
-  },
-  fr: {
-    backHome: "Retour à l'accueil"
-  }
-});
-
-function navigateTo(tabName, filterKey = '') {
-  S.tab = tabName;
-  S.homeFilter = filterKey;
-  const navBtn = document.querySelector(`.nav button[data-tab="${tabName}"]`);
-  if (navBtn) {
-    navBtn.click();
-  } else {
-    const main = document.querySelector('#main');
-    if (main) {
-      import(`./${tabName}.js?v=${Date.now()}`)
-        .then(mod => mod.render(main))
-        .catch(() => {
-          main.innerHTML = `<div class="muted">${esc(t('soon'))}</div>`;
-        });
-    }
-  }
-}
-
-export async function render(container) {
-  container.innerHTML = `<div class="muted">${esc(t('loading'))}</div>`;
-
-  try {
-    let fiches = [];
-
-    // محاولة جلب البيانات بأمان مع معالجة أي اختلاف محتمل في الأعمدة
-    const res1 = await sb
-      .from('fiche_de_suivi')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(100);
-
-    if (!res1.error && Array.isArray(res1.data)) {
-      fiches = res1.data;
-    } else {
-      const res2 = await sb.from('fiche_de_suivi').select('*').limit(100);
-      if (res2.error) throw res2.error;
-      fiches = res2.data || [];
-    }
-
-    const branchId = S.profile?.branch_id || null;
-    if (branchId && fiches.some(r => r.branch_id)) {
-      const filteredByBranch = fiches.filter(r => !r.branch_id || r.branch_id === branchId);
-      if (filteredByBranch.length > 0) {
-        fiches = filteredByBranch;
-      }
-    }
-
-    const todayStr = new Date().toISOString().slice(0, 10);
-
-    const newCount = fiches.filter(r => {
-      const st = String(r.status || '').toLowerCase();
-      return !st || ['received', 'quoted', 'design', 'awaiting_approval', 'approved', 'nouvelle'].includes(st);
-    }).length;
-
-    const inProdCount = fiches.filter(r => {
-      const st = String(r.status || '').toLowerCase();
-      return st === 'production' || st === 'en_production' || Boolean(r.prep_ctp || r.poste1_operateur);
-    }).length;
-
-    const lateCount = fiches.filter(r => {
-      const st = String(r.status || '').toLowerCase();
-      const notDone = !['ready', 'delivered', 'cancelled', 'livree', 'annulee'].includes(st);
-      const due = r.date_livraison ? String(r.date_livraison).slice(0, 10) : '';
-      return notDone && due && due < todayStr;
-    }).length;
-
-    let lowStockCount = 0;
-    try {
-      const { data: mats, error: matErr } = await sb.from('materials').select('*').limit(200);
-      if (!matErr && Array.isArray(mats) && mats.length > 0) {
-        const { data: bals } = await sb.from('stock_balances').select('*').limit(200);
-        const balMap = new Map((bals || []).map(b => [b.material_id, Number(b.available_sheets ?? 0)]));
-        lowStockCount = mats.filter(m => {
-          if (m.active === false) return false;
-          const minS = Number(m.min_stock_sheets ?? 0);
-          const avail = balMap.get(m.id) ?? 0;
-          return minS > 0 && avail <= minS;
-        }).length;
-      }
-    } catch (_) {
-      lowStockCount = 0;
-    }
-
-    const cards = [
-      { key: 'newOrders', label: t('newOrders'), count: newCount, targetTab: 'orders', filter: 'new', accent: 'var(--cyan)' },
-      { key: 'inProd', label: t('inProd'), count: inProdCount, targetTab: 'production', filter: 'in_prod', accent: 'var(--magenta)' },
-      { key: 'late', label: t('late'), count: lateCount, targetTab: 'orders', filter: 'late', accent: 'var(--yellow)' },
-      { key: 'lowStock', label: t('lowStock'), count: lowStockCount, targetTab: 'stock', filter: 'low_stock', accent: 'var(--cyan)' }
-    ];
-
-    const latestRows = fiches.slice(0, 6).map(item => {
-      const stKey = String(item.status || 'received').toLowerCase();
-      const stLabel = t('st')[stKey] || item.status || t('st').received;
-      const due = item.date_livraison ? String(item.date_livraison).slice(0, 10) : '';
-      const isLate = !['ready', 'delivered', 'cancelled'].includes(stKey) && due && due < todayStr;
-
-      return `
-        <div class="row">
-          <div>
-            <strong>${esc(item.numero_fiche || '—')}</strong> · ${esc(item.client || '')}
-            <div style="font-size:16px;font-weight:600;">${esc(item.designation || '')}</div>
-          </div>
-          <span class="badge ${isLate ? 'late' : ''}">${esc(stLabel)}</span>
-        </div>
-      `;
-    }).join('');
-
-    container.innerHTML = `
-      <div class="grid">
-        ${cards.map(c => `
-          <button
-            type="button"
-            class="card home-kpi-btn"
-            data-target-tab="${esc(c.targetTab)}"
-            data-filter="${esc(c.filter)}"
-            style="text-align:inherit;cursor:pointer;border-top:4px solid ${c.accent};transition:transform .15s ease,box-shadow .15s ease;"
-          >
-            <small>${esc(c.label)}</small>
-            <div class="num">${esc(c.count)}</div>
-          </button>
-        `).join('')}
-      </div>
-
-      <section class="card">
-        <h2>${esc(t('latest'))}</h2>
-        ${latestRows || `<div class="muted">${esc(t('none'))}</div>`}
-      </section>
-    `;
-
-    container.querySelectorAll('.home-kpi-btn').forEach(btn => {
-      btn.onmouseenter = () => { btn.style.transform = 'translateY(-2px)'; };
-      btn.onmouseleave = () => { btn.style.transform = ''; };
-      btn.onclick = () => {
-        navigateTo(btn.dataset.targetTab, btn.dataset.filter);
-      };
-    });
-  } catch (err) {
-    console.error('Home render error:', err);
-    container.innerHTML = `<div class="err">${esc(t('err'))}: ${esc(err?.message || '')}</div>`;
-  }
+export async function render(m) {
+  const hide = S.profile.role === 'production_manager';
+  const today = new Date().toISOString().slice(0, 10);
+  const cnt = q => q.then(r => r.count ?? 0);
+  const head = { count: 'exact', head: true };
+  const [nw, pr, lt, lo, last] = await Promise.all([
+    cnt(sb.from('orders').select('id', head).eq('status', 'received')),
+    cnt(sb.from('orders').select('id', head).in('status', ['design', 'awaiting_approval', 'approved', 'production', 'quality_check'])),
+    cnt(sb.from('orders').select('id', head).lt('due_date', today).not('status', 'in', '(delivered,cancelled)')),
+    cnt(sb.from('low_stock_materials').select('id', head)),
+    sb.from('orders').select('id,order_number,status,due_date,customer_id').order('created_at', { ascending: false }).limit(5)
+  ]);
+  const orders = last.data || [], oids = orders.map(o => o.id);
+  const [it, cu] = await Promise.all([
+    oids.length ? sb.from('order_items').select('id,order_id,line_no,product_name').in('order_id', oids) : { data: [] },
+    !hide && orders.length ? sb.from('customers').select('id,name').in('id', orders.map(o => o.customer_id)) : { data: [] }
+  ]);
+  const items = it.data || [], iids = items.map(i => i.id);
+  const st = iids.length ? (await sb.from('order_item_stages').select('order_item_id,status').in('order_item_id', iids)).data || [] : [];
+  const cusN = Object.fromEntries((cu.data || []).map(c => [c.id, c.name]));
+  const info = o => {
+    const its = items.filter(i => i.order_id === o.id).sort((a, b) => a.line_no - b.line_no);
+    const ids = its.map(i => i.id);
+    const ss = st.filter(s => ids.includes(s.order_item_id) && s.status !== 'skipped');
+    return { names: its.map(i => i.product_name).join(' + '), p: ss.length ? Math.round(ss.filter(s => s.status === 'completed').length / ss.length * 100) : 0 };
+  };
+  const card = (l, n, c) => `<div class="card"><small>${l}</small><div class="num" style="color:${c}">${n}</div></div>`;
+  const rows = orders.map(o => {
+    const { names, p } = info(o);
+    const late = o.due_date && o.due_date < today && !['delivered', 'cancelled'].includes(o.status);
+    return `<div class="row" style="align-items:flex-start"><span style="flex:1"><b>${esc(names || o.order_number)}</b>
+      ${hide ? '' : `<br><small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cusN[o.customer_id] || '')}</small>`}
+      <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="flex:1;height:6px;background:#E3E8F0;border-radius:3px"><div style="width:${p}%;height:6px;background:var(--green);border-radius:3px"></div></div><small><b>${p}%</b></small></div></span>
+      <span class="badge ${late ? 'late' : ''}">${esc(o.due_date || t('st')[o.status] || '')}</span></div>`;
+  }).join('');
+  m.innerHTML = `<div class="grid">${card(t('newOrders'), nw, 'var(--blue)')}${card(t('inProd'), pr, 'var(--green)')}${card(t('late'), lt, 'var(--red)')}${card(t('lowStock'), lo, 'var(--amber)')}</div>
+  <h2>${t('latest')}</h2><div class="card">${rows || `<div class="muted">${t('none')}</div>`}</div>`;
 }
