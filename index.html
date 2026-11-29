@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TAIF PRINT ERP</title>
 <meta name="theme-color" content="#E2E8F0">
-<link rel="icon" type="image/png" href="logo.png?v=4">
-<link rel="apple-touch-icon" href="logo.png?v=4">
+<link rel="icon" type="image/png" href="logo.png?v=5">
+<link rel="apple-touch-icon" href="logo.png?v=5">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
 <style>
 :root{
@@ -78,46 +78,59 @@ button,input,select,textarea{
 .top{
   background:linear-gradient(135deg,#FFFFFF 0%,var(--silver-top) 65%,rgba(0,159,227,0.16) 100%);
   color:var(--noir);
-  padding:14px 16px;
+  padding:12px 14px;
   display:flex;
   align-items:center;
-  gap:12px;
+  justify-content:space-between;
+  gap:10px;
   border-bottom:2px solid var(--line);
   border-bottom-left-radius:18px;
   border-bottom-right-radius:18px;
   box-shadow:var(--shadow-sm);
 }
 
-/* شعار طيف بدون إطار أو خلفية أو حدود */
+/* حاوية الشعار والعنوان أسفله في سطر واحد */
+.brand-stack{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  flex-shrink:0;
+}
+
 .brand-logo{
-  width:72px;
-  height:72px;
+  width:64px;
+  height:56px;
   object-fit:contain;
   background:transparent;
   border:none;
   border-radius:0;
   padding:0;
   box-shadow:none;
-  flex-shrink:0;
+  display:block;
+}
+
+.brand-role-caption{
+  font-size:14px;
+  font-weight:800;
+  line-height:1.2;
+  color:var(--noir);
+  white-space:nowrap;
+  letter-spacing:0.01em;
 }
 
 .top .t{
   flex:1;
   min-width:0;
   display:flex;
-  align-items:center;
+  flex-direction:column;
+  justify-content:center;
 }
 
-.top .t small{
-  display:none !important;
-}
-
+.top .t small,
 .top .t b{
-  display:block;
-  font-size:24px;
-  font-weight:800;
-  color:var(--noir);
-  line-height:1.25;
+  display:none !important;
 }
 
 .ghost{
@@ -131,6 +144,7 @@ button,input,select,textarea{
   font-size:16px;
   font-weight:800;
   cursor:pointer;
+  flex-shrink:0;
   transition:background 0.2s ease,border-color 0.2s ease;
 }
 
@@ -377,35 +391,46 @@ input[type="file"]::file-selector-button{
 <body>
 <div id="app"></div>
 <script type="module">
+const getManagerCaption = () => {
+  const lang = (document.documentElement.lang || localStorage.getItem('lang') || 'ar').toLowerCase();
+  return lang.startsWith('fr') ? 'Écran Directeur' : 'شاشة المدير';
+};
+
 const updateHeader = () => {
   const top = document.querySelector('#app .top');
   if (!top) return;
 
-  if (!top.querySelector('.brand-logo')) {
+  let stack = top.querySelector('.brand-stack');
+  if (!stack) {
+    stack = document.createElement('div');
+    stack.className = 'brand-stack';
+
     const img = document.createElement('img');
     img.className = 'brand-logo';
-    img.src = 'logo.png?v=4';
+    img.src = 'logo.png?v=5';
     img.alt = 'طيف';
     img.onerror = () => img.remove();
-    top.prepend(img);
-  }
 
-  const titleBox = top.querySelector('.t');
-  if (titleBox) {
-    titleBox.querySelectorAll('small').forEach(el => el.remove());
-    let b = titleBox.querySelector('b');
-    if (!b) {
-      b = document.createElement('b');
-      titleBox.appendChild(b);
-    }
-    if (b.textContent.trim() !== 'شاشة المدير') {
-      b.textContent = 'شاشة المدير';
+    const caption = document.createElement('span');
+    caption.className = 'brand-role-caption';
+    caption.textContent = getManagerCaption();
+
+    stack.append(img, caption);
+    top.prepend(stack);
+  } else {
+    const caption = stack.querySelector('.brand-role-caption');
+    const desired = getManagerCaption();
+    if (caption && caption.textContent !== desired) {
+      caption.textContent = desired;
     }
   }
 };
 
-new MutationObserver(updateHeader).observe(document.getElementById('app'), { childList: true, subtree: true });
+const appRoot = document.getElementById('app');
+new MutationObserver(updateHeader).observe(appRoot, { childList: true, subtree: true });
+new MutationObserver(updateHeader).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] });
 window.addEventListener('DOMContentLoaded', updateHeader);
+window.addEventListener('storage', updateHeader);
 </script>
 <script type="module" src="app.js"></script>
 </body>
