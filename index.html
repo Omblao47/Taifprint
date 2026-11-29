@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TAIF PRINT ERP</title>
 <meta name="theme-color" content="#E2E8F0">
-<link rel="icon" type="image/png" href="logo.png?v=3">
-<link rel="apple-touch-icon" href="logo.png?v=3">
+<link rel="icon" type="image/png" href="logo.png?v=4">
+<link rel="apple-touch-icon" href="logo.png?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
 <style>
 :root{
@@ -88,16 +88,16 @@ button,input,select,textarea{
   box-shadow:var(--shadow-sm);
 }
 
-/* شعار طيف مكبّر بخلفية فضية */
+/* شعار طيف بدون إطار أو خلفية أو حدود */
 .brand-logo{
   width:72px;
   height:72px;
   object-fit:contain;
-  border-radius:14px;
-  background:var(--silver);
-  padding:2px;
-  border:1.5px solid var(--cyan);
-  box-shadow:var(--shadow-sm);
+  background:transparent;
+  border:none;
+  border-radius:0;
+  padding:0;
+  box-shadow:none;
   flex-shrink:0;
 }
 
@@ -384,7 +384,7 @@ const updateHeader = () => {
   if (!top.querySelector('.brand-logo')) {
     const img = document.createElement('img');
     img.className = 'brand-logo';
-    img.src = 'logo.png?v=3';
+    img.src = 'logo.png?v=4';
     img.alt = 'طيف';
     img.onerror = () => img.remove();
     top.prepend(img);
