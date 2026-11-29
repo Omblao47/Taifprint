@@ -40,8 +40,8 @@ html,body{
 
 body{
   font-family:'Cairo',system-ui,-apple-system,sans-serif;
-  font-size:17px;
-  line-height:1.6;
+  font-size:19px;
+  line-height:1.65;
   color:var(--noir);
   padding-top:env(safe-area-inset-top);
   -webkit-font-smoothing:antialiased;
@@ -49,7 +49,7 @@ body{
 
 button,input,select,textarea{
   font-family:inherit;
-  font-size:17px;
+  font-size:19px;
   color:var(--noir);
 }
 
@@ -76,7 +76,7 @@ button,input,select,textarea{
 .top{
   background:linear-gradient(125deg,var(--cyan-deep) 0%,var(--cyan) 48%,var(--magenta) 100%);
   color:var(--noir);
-  padding:17px 18px;
+  padding:18px;
   display:flex;
   align-items:center;
   gap:10px;
@@ -91,34 +91,33 @@ button,input,select,textarea{
 }
 
 .top small{
-  display:block;
   color:var(--noir);
-  background:rgba(255,255,255,0.78);
+  background:rgba(255,255,255,0.82);
   display:inline-block;
-  padding:1px 8px;
+  padding:2px 10px;
   border-radius:999px;
-  font-size:13px;
+  font-size:15px;
   font-weight:700;
-  margin-bottom:4px;
+  margin-bottom:5px;
 }
 
 .top b{
   display:block;
-  font-size:22px;
+  font-size:25px;
   font-weight:800;
   letter-spacing:-0.2px;
   color:var(--noir);
 }
 
 .ghost{
-  min-width:46px;
-  min-height:44px;
-  padding:0 13px;
+  min-width:50px;
+  min-height:48px;
+  padding:0 14px;
   border-radius:12px;
-  border:1.5px solid rgba(255,255,255,0.85);
-  background:rgba(255,255,255,0.88);
+  border:1.5px solid rgba(255,255,255,0.88);
+  background:rgba(255,255,255,0.90);
   color:var(--noir);
-  font-size:15px;
+  font-size:17px;
   font-weight:800;
   cursor:pointer;
   transition:all 0.2s ease;
@@ -141,7 +140,7 @@ main{
   display:flex;
   flex-direction:column;
   gap:14px;
-  padding-bottom:28px;
+  padding-bottom:30px;
   background:var(--silver);
 }
 
@@ -158,8 +157,9 @@ main{
   background:var(--card);
   border:1px solid var(--line);
   border-radius:16px;
-  padding:15px 16px;
+  padding:16px;
   color:var(--noir);
+  font-size:18px;
   box-shadow:var(--shadow-sm);
   transition:transform 0.18s ease,box-shadow 0.18s ease;
 }
@@ -176,19 +176,19 @@ main{
 
 .card small{
   color:var(--noir);
-  font-size:15px;
+  font-size:17px;
   font-weight:700;
   display:block;
 }
 
-/* أرقام مكبرة واحترافية باللون الأسود فقط */
+/* أرقام مكبرة جداً واحترافية باللون الأسود فقط */
 .num,
 [class*="num"],
 .count,
 .stat-num{
-  font-size:35px;
+  font-size:42px;
   font-weight:800;
-  line-height:1.18;
+  line-height:1.15;
   margin-top:6px;
   color:var(--noir);
   font-variant-numeric:tabular-nums lining-nums;
@@ -197,7 +197,7 @@ main{
 }
 
 h2{
-  font-size:18px;
+  font-size:21px;
   font-weight:800;
   margin:0;
   color:var(--noir);
@@ -208,8 +208,8 @@ h2{
 
 h2::before{
   content:"";
-  width:9px;
-  height:9px;
+  width:10px;
+  height:10px;
   border-radius:50%;
   background:linear-gradient(135deg,var(--cyan),var(--magenta),var(--yellow));
   flex-shrink:0;
@@ -221,10 +221,10 @@ h2::before{
   justify-content:space-between;
   align-items:center;
   gap:10px;
-  padding:12px 0;
+  padding:13px 0;
   border-bottom:1px solid var(--line);
   color:var(--noir);
-  font-size:16px;
+  font-size:18px;
 }
 
 .row:last-child{
@@ -233,10 +233,10 @@ h2::before{
 }
 
 .badge{
-  font-size:14px;
+  font-size:16px;
   font-weight:800;
   border-radius:999px;
-  padding:4px 12px;
+  padding:4px 13px;
   background:rgba(0,159,227,0.16);
   color:var(--noir);
   border:1px solid var(--cyan);
@@ -255,7 +255,7 @@ h2::before{
   display:grid;
   grid-auto-flow:column;
   grid-auto-columns:1fr;
-  background:rgba(255,255,255,0.95);
+  background:rgba(255,255,255,0.96);
   backdrop-filter:blur(12px);
   border-top:2px solid var(--line);
   padding:6px 8px calc(8px + env(safe-area-inset-bottom));
@@ -266,12 +266,12 @@ h2::before{
 }
 
 .nav button{
-  min-height:58px;
+  min-height:62px;
   border:0;
   border-radius:12px;
   background:transparent;
   color:var(--noir);
-  font-size:14px;
+  font-size:16px;
   font-weight:700;
   display:flex;
   flex-direction:column;
@@ -293,7 +293,7 @@ h2::before{
 .login{
   margin:auto;
   width:100%;
-  max-width:390px;
+  max-width:410px;
   padding:24px;
   display:flex;
   flex-direction:column;
@@ -307,19 +307,19 @@ h2::before{
 
 .login h1{
   margin:0;
-  font-size:26px;
+  font-size:29px;
   font-weight:800;
   color:var(--noir);
 }
 
 .login input,.f input,.f select,.f textarea{
-  min-height:50px;
+  min-height:54px;
   border:1.5px solid var(--line);
   border-radius:12px;
-  padding:10px 14px;
+  padding:11px 14px;
   background:var(--card);
   color:var(--noir);
-  font-size:17px;
+  font-size:19px;
   width:100%;
   font-variant-numeric:tabular-nums;
   transition:border-color 0.2s ease,box-shadow 0.2s ease;
@@ -333,7 +333,7 @@ h2::before{
 
 input[type="file"]::file-selector-button{
   font-family:inherit;
-  font-size:15px;
+  font-size:17px;
   font-weight:800;
   color:var(--noir);
   background:linear-gradient(135deg,var(--cyan),var(--yellow));
@@ -345,12 +345,12 @@ input[type="file"]::file-selector-button{
 }
 
 .btn{
-  min-height:50px;
+  min-height:54px;
   border:0;
   border-radius:12px;
   background:linear-gradient(135deg,var(--cyan),var(--magenta));
   color:var(--noir);
-  font-size:17px;
+  font-size:19px;
   font-weight:800;
   cursor:pointer;
   padding:0 16px;
@@ -382,16 +382,16 @@ input[type="file"]::file-selector-button{
   color:var(--noir);
   background:rgba(230,0,126,0.14);
   border-inline-start:4px solid var(--magenta);
-  padding:4px 10px;
+  padding:6px 12px;
   border-radius:8px;
-  font-size:15px;
+  font-size:17px;
   font-weight:700;
-  min-height:20px;
+  min-height:22px;
 }
 
 .muted{
   color:var(--noir);
-  font-size:15px;
+  font-size:17px;
   font-weight:600;
   text-align:center;
   padding:12px;
