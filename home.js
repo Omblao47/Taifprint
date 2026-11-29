@@ -1,40 +1,156 @@
-import { sb, S, t, esc } from './core.js';
+import { sb, S, t, esc, addText } from './core.js';
 
-export async function render(m) {
-  const hide = S.profile.role === 'production_manager';
-  const today = new Date().toISOString().slice(0, 10);
-  const cnt = q => q.then(r => r.count ?? 0);
-  const head = { count: 'exact', head: true };
-  const [nw, pr, lt, lo, last] = await Promise.all([
-    cnt(sb.from('orders').select('id', head).eq('status', 'received')),
-    cnt(sb.from('orders').select('id', head).in('status', ['design', 'awaiting_approval', 'approved', 'production', 'quality_check'])),
-    cnt(sb.from('orders').select('id', head).lt('due_date', today).not('status', 'in', '(delivered,cancelled)')),
-    cnt(sb.from('low_stock_materials').select('id', head)),
-    sb.from('orders').select('id,order_number,status,due_date,customer_id').order('created_at', { ascending: false }).limit(5)
-  ]);
-  const orders = last.data || [], oids = orders.map(o => o.id);
-  const [it, cu] = await Promise.all([
-    oids.length ? sb.from('order_items').select('id,order_id,line_no,product_name').in('order_id', oids) : { data: [] },
-    !hide && orders.length ? sb.from('customers').select('id,name').in('id', orders.map(o => o.customer_id)) : { data: [] }
-  ]);
-  const items = it.data || [], iids = items.map(i => i.id);
-  const st = iids.length ? (await sb.from('order_item_stages').select('order_item_id,status').in('order_item_id', iids)).data || [] : [];
-  const cusN = Object.fromEntries((cu.data || []).map(c => [c.id, c.name]));
-  const info = o => {
-    const its = items.filter(i => i.order_id === o.id).sort((a, b) => a.line_no - b.line_no);
-    const ids = its.map(i => i.id);
-    const ss = st.filter(s => ids.includes(s.order_item_id) && s.status !== 'skipped');
-    return { names: its.map(i => i.product_name).join(' + '), p: ss.length ? Math.round(ss.filter(s => s.status === 'completed').length / ss.length * 100) : 0 };
-  };
-  const card = (l, n, c) => `<div class="card"><small>${l}</small><div class="num" style="color:${c}">${n}</div></div>`;
-  const rows = orders.map(o => {
-    const { names, p } = info(o);
-    const late = o.due_date && o.due_date < today && !['delivered', 'cancelled'].includes(o.status);
-    return `<div class="row" style="align-items:flex-start"><span style="flex:1"><b>${esc(names || o.order_number)}</b>
-      ${hide ? '' : `<br><small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cusN[o.customer_id] || '')}</small>`}
-      <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="flex:1;height:6px;background:#E3E8F0;border-radius:3px"><div style="width:${p}%;height:6px;background:var(--green);border-radius:3px"></div></div><small><b>${p}%</b></small></div></span>
-      <span class="badge ${late ? 'late' : ''}">${esc(o.due_date || t('st')[o.status] || '')}</span></div>`;
-  }).join('');
-  m.innerHTML = `<div class="grid">${card(t('newOrders'), nw, 'var(--blue)')}${card(t('inProd'), pr, 'var(--green)')}${card(t('late'), lt, 'var(--red)')}${card(t('lowStock'), lo, 'var(--amber)')}</div>
-  <h2>${t('latest')}</h2><div class="card">${rows || `<div class="muted">${t('none')}</div>`}</div>`;
+addText({
+  ar: {
+    backHome: 'العودة إلى الرئيسية',
+    filterNew: 'تصفية: طلبات جديدة',
+    filterLate: 'تصفية: طلبات متأخرة',
+    filterLow: 'تصفية: مواد منخفضة فقط',
+    allView: 'عرض الكل'
+  },
+  fr: {
+    backHome: "Retour à l'accueil",
+    filterNew: 'Filtre : Nouvelles commandes',
+    filterLate: 'Filtre : Commandes en retard',
+    filterLow: 'Filtre : Stock bas uniquement',
+    allView: 'Tout afficher'
+  }
+});
+
+function navigateTo(tabName, filterKey = '') {
+  S.tab = tabName;
+  S.homeFilter = filterKey;
+  const navBtn = document.querySelector(`.nav button[data-tab="${tabName}"]`);
+  if (navBtn) {
+    navBtn.click();
+  } else {
+    const main = document.querySelector('#main');
+    if (main) {
+      import(`./${tabName}.js?v=${Date.now()}`)
+        .then(mod => mod.render(main))
+        .catch(() => {
+          main.innerHTML = `<div class="muted">${esc(t('soon'))}</div>`;
+        });
+    }
+  }
+}
+
+export async function render(container) {
+  container.innerHTML = `<div class="muted">${esc(t('loading'))}</div>`;
+
+  try {
+    const branchId = S.profile?.branch_id || null;
+
+    // جلب الطلبيات من fiche_de_suivi
+    let ficheQuery = sb
+      .from('fiche_de_suivi')
+      .select('id, numero_fiche, client, designation, date_livraison, status, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (branchId) {
+      ficheQuery = ficheQuery.or(`branch_id.eq.${branchId},branch_id.is.null`);
+    }
+
+    const { data: fiches = [], error: ficheErr } = await ficheQuery;
+    if (ficheErr) throw ficheErr;
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+
+    const newCount = fiches.filter(r =>
+      ['received', 'quoted', 'design', 'awaiting_approval', 'approved', ''].includes(String(r.status || '').toLowerCase())
+    ).length;
+
+    const inProdCount = fiches.filter(r =>
+      String(r.status || '').toLowerCase() === 'production'
+    ).length;
+
+    const lateCount = fiches.filter(r => {
+      const st = String(r.status || '').toLowerCase();
+      const notDone = !['ready', 'delivered', 'cancelled'].includes(st);
+      return notDone && r.date_livraison && String(r.date_livraison).slice(0, 10) < todayStr;
+    }).length;
+
+    // جلب المواد منخفضة المخزون إن وجد جدول stock_balances / materials
+    let lowStockCount = 0;
+    try {
+      let matQuery = sb.from('materials').select('id, min_stock_sheets, active').eq('active', true);
+      if (branchId) matQuery = matQuery.or(`branch_id.eq.${branchId},branch_id.is.null`);
+      const { data: mats } = await matQuery;
+
+      if (Array.isArray(mats) && mats.length > 0) {
+        let balQuery = sb.from('stock_balances').select('material_id, available_sheets');
+        if (branchId) balQuery = balQuery.or(`branch_id.eq.${branchId},branch_id.is.null`);
+        const { data: bals } = await balQuery;
+
+        const balMap = new Map((bals || []).map(b => [b.material_id, Number(b.available_sheets || 0)]));
+        lowStockCount = mats.filter(m => {
+          const minS = Number(m.min_stock_sheets ?? 0);
+          const avail = balMap.get(m.id) ?? 0;
+          return minS > 0 && avail <= minS;
+        }).length;
+      }
+    } catch (_) {
+      lowStockCount = 0;
+    }
+
+    const cards = [
+      { key: 'newOrders', label: t('newOrders'), count: newCount, targetTab: 'orders', filter: 'new', accent: 'var(--cyan)' },
+      { key: 'inProd', label: t('inProd'), count: inProdCount, targetTab: 'production', filter: 'in_prod', accent: 'var(--magenta)' },
+      { key: 'late', label: t('late'), count: lateCount, targetTab: 'orders', filter: 'late', accent: 'var(--yellow)' },
+      { key: 'lowStock', label: t('lowStock'), count: lowStockCount, targetTab: 'stock', filter: 'low_stock', accent: 'var(--cyan)' }
+    ];
+
+    const latestRows = fiches.slice(0, 6).map(item => {
+      const stKey = String(item.status || 'received').toLowerCase();
+      const stLabel = t('st')[stKey] || item.status || t('st').received;
+      const isLate =
+        !['ready', 'delivered', 'cancelled'].includes(stKey) &&
+        item.date_livraison &&
+        String(item.date_livraison).slice(0, 10) < todayStr;
+
+      return `
+        <div class="row">
+          <div>
+            <strong>${esc(item.numero_fiche || '—')}</strong> · ${esc(item.client || '')}
+            <div style="font-size:15px;font-weight:600;">${esc(item.designation || '')}</div>
+          </div>
+          <span class="badge ${isLate ? 'late' : ''}">${esc(stLabel)}</span>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="grid">
+        ${cards.map(c => `
+          <button
+            type="button"
+            class="card home-kpi-btn"
+            data-target-tab="${esc(c.targetTab)}"
+            data-filter="${esc(c.filter)}"
+            style="text-align:inherit;cursor:pointer;border-top:4px solid ${c.accent};transition:transform .15s ease,box-shadow .15s ease;"
+          >
+            <small>${esc(c.label)}</small>
+            <div class="num">${esc(c.count)}</div>
+          </button>
+        `).join('')}
+      </div>
+
+      <section class="card">
+        <h2>${esc(t('latest'))}</h2>
+        ${latestRows || `<div class="muted">${esc(t('none'))}</div>`}
+      </section>
+    `;
+
+    container.querySelectorAll('.home-kpi-btn').forEach(btn => {
+      btn.onmouseenter = () => { btn.style.transform = 'translateY(-2px)'; };
+      btn.onmouseleave = () => { btn.style.transform = ''; };
+      btn.onclick = () => {
+        navigateTo(btn.dataset.targetTab, btn.dataset.filter);
+      };
+    });
+  } catch (err) {
+    console.error(err);
+    container.innerHTML = `<div class="err">${esc(t('err'))}</div>`;
+  }
 }
