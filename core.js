@@ -90,4 +90,48 @@ export const T = {
     },
     st: {
       received: 'Nouvelle',
-      
+      quoted: 'Devis',
+      design: 'Design',
+      awaiting_approval: 'Attente validation',
+      approved: 'Validée',
+      production: 'En production',
+      quality_check: 'Contrôle qualité',
+      ready: 'Prête',
+      delivered: 'Livrée',
+      cancelled: 'Annulée'
+    }
+  }
+};
+
+export const addText = d => {
+  for (const l of ['ar', 'fr']) Object.assign(T[l], d[l] || {});
+};
+
+export const t = k => T[S.lang][k] ?? k;
+export const $ = s => document.querySelector(s);
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
+
+export const NAV = {
+  manager: ['home', 'production', 'orders', 'stock'],
+  production_manager: ['production', 'orders', 'stock'],
+  sales: ['orders'],
+  operator: ['tasks'],
+  storekeeper: ['stock']
+};
+
+const ICON = {
+  home: 'M3 11l9-8 9 8v9H3z',
+  production: 'M3 8h18v10H3zM7 8V4h10v4',
+  orders: 'M5 3h14v18H5zM9 8h6M9 12h6',
+  stock: 'M3 7l9-4 9 4v10l-9 4-9-4z',
+  tasks: 'M5 3h14v18H5zM9 12l2 2 4-4'
+};
+
+export const ic = k =>
+  `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
