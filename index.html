@@ -65,7 +65,6 @@ button,input,select,textarea{
   background:var(--silver);
 }
 
-/* شريط CMYK الرفيع أعلى الواجهة */
 #app::before{
   content:"";
   display:block;
@@ -75,7 +74,6 @@ button,input,select,textarea{
   flex-shrink:0;
 }
 
-/* الشريط العلوي الفضي بلمسات CMYK ونصوص سوداء واضحة */
 .top{
   background:linear-gradient(135deg,#FFFFFF 0%,var(--silver-top) 65%,rgba(0,159,227,0.16) 100%);
   color:var(--noir);
@@ -90,7 +88,6 @@ button,input,select,textarea{
   box-shadow:var(--shadow-sm);
 }
 
-/* حاوية الشعار والعنوان أسفله في سطر واحد */
 .brand-stack{
   display:flex;
   flex-direction:column;
@@ -154,7 +151,6 @@ button,input,select,textarea{
   border-color:var(--magenta);
 }
 
-/* المحتوى الرئيسي الفضي */
 main{
   flex:1;
   padding:18px;
@@ -171,7 +167,6 @@ main{
   gap:14px;
 }
 
-/* البطاقات البيضاء بحدود CMYK */
 .card{
   background:var(--card);
   border:1px solid var(--line);
@@ -193,7 +188,6 @@ main{
   font-weight:700;
 }
 
-/* الأرقام باللون الأسود فقط ومكبرة بوضوح */
 .num,
 [class*="num"],
 .count,
@@ -214,7 +208,6 @@ h2{
   color:var(--noir);
 }
 
-/* الصفوف والشارات */
 .row{
   display:flex;
   justify-content:space-between;
@@ -249,7 +242,6 @@ h2{
   border-color:var(--magenta);
 }
 
-/* شريط التنقل السفلي */
 .nav{
   display:grid;
   grid-auto-flow:column;
@@ -285,7 +277,6 @@ h2{
   font-weight:800;
 }
 
-/* تسجيل الدخول والنماذج */
 .login{
   margin:auto;
   width:100%;
@@ -383,7 +374,6 @@ input[type="file"]::file-selector-button{
   gap:11px;
 }
 
-/* توسيع الواجهة على شاشات الكمبيوتر لتملأ العرض بشكل مريح */
 @media (min-width:900px){
   body{
     font-size:20px;
@@ -474,12 +464,27 @@ const updateHeader = () => {
   }
 };
 
+const showFatal = (label, err) => {
+  const app = document.getElementById('app');
+  if (!app) return;
+  const msg = err?.message || String(err || 'Unknown error');
+  app.innerHTML = `
+    <div style="margin:20px;padding:18px;background:#fff;border:2px solid #E6007E;border-radius:14px;color:#0B0D12;direction:ltr;text-align:left;font-size:15px;">
+      <strong>${label}:</strong> ${msg}
+    </div>
+  `;
+};
+
+window.addEventListener('error', e => showFatal('JS Error', e.error || e.message));
+window.addEventListener('unhandledrejection', e => showFatal('Promise Error', e.reason));
+
 const appRoot = document.getElementById('app');
 new MutationObserver(updateHeader).observe(appRoot, { childList: true, subtree: true });
 new MutationObserver(updateHeader).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] });
 window.addEventListener('DOMContentLoaded', updateHeader);
 window.addEventListener('storage', updateHeader);
+
+import('./app.js?v=' + Date.now()).catch(err => showFatal('Module Load Error', err));
 </script>
-<script type="module" src="app.js"></script>
 </body>
 </html>
