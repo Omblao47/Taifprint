@@ -63,7 +63,10 @@ function login(msg = '') {
       email: $('#em').value.trim(),
       password: $('#pw').value
     });
-    if (error) return ($('#er').textContent = t('loginErr'));
+    if (error) {
+      $('#er').textContent = t('loginErr');
+      return;
+    }
     boot();
   };
 }
