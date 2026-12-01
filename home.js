@@ -25,60 +25,93 @@ function navigateTo(tabName, filterKey = '') {
     });
 }
 
+function normalizeStatus(raw) {
+  const s = String(raw || '').toLowerCase().trim();
+  if (!s) return 'received';
+  if (['new', 'nouveau', 'nouvelle', 'received', 'reçu', 'recu', 'draft', 'brouillon', 'pending'].includes(s)) return 'received';
+  if (['quoted', 'devis'].includes(s)) return 'quoted';
+  if (['design', 'maquette', 'bat'].includes(s)) return 'design';
+  if (['awaiting_approval', 'attente_validation', 'validation'].includes(s)) return 'awaiting_approval';
+  if (['approved', 'validee', 'validée', 'confirmed'].includes(s)) return 'approved';
+  if (['production', 'en_production', 'en production', 'in_production', 'in_prod', 'printing', 'impression', 'cutting', 'coupe'].includes(s)) return 'production';
+  if (['quality_check', 'controle', 'contrôle'].includes(s)) return 'quality_check';
+  if (['ready', 'pret', 'prêt', 'prete', 'prête'].includes(s)) return 'ready';
+  if (['delivered', 'livre', 'livré', 'livree', 'livrée', 'completed', 'termine', 'terminé'].includes(s)) return 'delivered';
+  if (['cancelled', 'canceled', 'annule', 'annulé', 'annulee', 'annulée'].includes(s)) return 'cancelled';
+  return s;
+}
+
+async function safeSelectAll(tableName) {
+  try {
+    const { data, error } = await sb.from(tableName).select('*').limit(200);
+    if (error) {
+      console.warn(`[home.js] ${tableName} error:`, error.message);
+      return [];
+    }
+    return Array.isArray(data) ? data : [];
+  } catch (e) {
+    console.warn(`[home.js] ${tableName} exception:`, e);
+    return [];
+  }
+}
+
 export async function render(container) {
   container.innerHTML = `<div class="muted">${esc(t('loading'))}</div>`;
 
   try {
-    let fiches = [];
+    const fiches = await safeSelectAll('fiche_de_suivi');
+    const orders = await safeSelectAll('orders');
 
-    const res1 = await sb
-      .from('fiche_de_suivi')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(100);
-
-    if (!res1.error && Array.isArray(res1.data)) {
-      fiches = res1.data;
-    } else {
-      const res2 = await sb.from('fiche_de_suivi').select('*').limit(100);
-      if (res2.error) throw res2.error;
-      fiches = res2.data || [];
-    }
+    const unified = [
+      ...fiches.map(r => ({
+        code: r.numero_fiche || r.order_number || r.code || r.id || '—',
+        client: r.client || r.client_name || r.customer_name || '',
+        designation: r.designation || r.title || r.product_name || r.notes || '',
+        status: normalizeStatus(r.status || r.etat || r.state),
+        dueDate: r.date_livraison || r.due_date || r.delivery_date || '',
+        inProdFlag: Boolean(r.prep_ctp || r.poste1_operateur || r.in_production),
+        createdAt: r.created_at || ''
+      })),
+      ...orders.map(r => ({
+        code: r.numero_fiche || r.order_number || r.reference || r.id || '—',
+        client: r.client || r.client_name || r.customer_name || '',
+        designation: r.designation || r.title || r.product_name || r.notes || '',
+        status: normalizeStatus(r.status || r.etat || r.state),
+        dueDate: r.date_livraison || r.due_date || r.delivery_date || '',
+        inProdFlag: Boolean(r.in_production),
+        createdAt: r.created_at || ''
+      }))
+    ].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 
     const todayStr = new Date().toISOString().slice(0, 10);
 
-    const newCount = fiches.filter(r => {
-      const st = String(r.status || '').toLowerCase().trim();
-      return !st || ['received', 'quoted', 'design', 'awaiting_approval', 'approved', 'nouvelle', 'new'].includes(st);
-    }).length;
+    const newCount = unified.filter(r =>
+      ['received', 'quoted', 'design', 'awaiting_approval', 'approved'].includes(r.status)
+    ).length;
 
-    const inProdCount = fiches.filter(r => {
-      const st = String(r.status || '').toLowerCase().trim();
-      return st === 'production' || st === 'en_production' || st === 'in_production' || Boolean(r.prep_ctp || r.poste1_operateur);
-    }).length;
+    const inProdCount = unified.filter(r =>
+      r.status === 'production' || r.inProdFlag
+    ).length;
 
-    const lateCount = fiches.filter(r => {
-      const st = String(r.status || '').toLowerCase().trim();
-      const notDone = !['ready', 'delivered', 'cancelled', 'livree', 'annulee', 'done'].includes(st);
-      const due = r.date_livraison ? String(r.date_livraison).slice(0, 10) : '';
+    const lateCount = unified.filter(r => {
+      const notDone = !['ready', 'delivered', 'cancelled'].includes(r.status);
+      const due = r.dueDate ? String(r.dueDate).slice(0, 10) : '';
       return notDone && due && due < todayStr;
     }).length;
 
     let lowStockCount = 0;
-    try {
-      const { data: mats, error: matErr } = await sb.from('materials').select('*').limit(200);
-      if (!matErr && Array.isArray(mats) && mats.length > 0) {
-        const { data: bals } = await sb.from('stock_balances').select('*').limit(200);
-        const balMap = new Map((bals || []).map(b => [b.material_id, Number(b.available_sheets ?? 0)]));
-        lowStockCount = mats.filter(m => {
-          if (m.active === false) return false;
-          const minS = Number(m.min_stock_sheets ?? 0);
-          const avail = balMap.get(m.id) ?? 0;
-          return minS > 0 && avail <= minS;
-        }).length;
-      }
-    } catch (_) {
-      lowStockCount = 0;
+    const mats = await safeSelectAll('materials');
+    if (mats.length > 0) {
+      const bals = await safeSelectAll('stock_balances');
+      const balMap = new Map(
+        bals.map(b => [b.material_id, Number(b.available_sheets ?? b.qty_sheets ?? b.quantity ?? 0)])
+      );
+      lowStockCount = mats.filter(m => {
+        if (m.active === false) return false;
+        const minS = Number(m.min_stock_sheets ?? m.min_stock ?? 0);
+        const avail = balMap.get(m.id) ?? Number(m.stock_sheets ?? m.available_sheets ?? 0);
+        return minS > 0 && avail <= minS;
+      }).length;
     }
 
     const cards = [
@@ -88,17 +121,16 @@ export async function render(container) {
       { key: 'lowStock', label: t('lowStock'), count: lowStockCount, targetTab: 'stock', filter: 'low_stock', accent: 'var(--cyan)' }
     ];
 
-    const latestRows = fiches.slice(0, 6).map(item => {
-      const stKey = String(item.status || 'received').toLowerCase().trim();
-      const stLabel = t('st')[stKey] || item.status || t('st').received;
-      const due = item.date_livraison ? String(item.date_livraison).slice(0, 10) : '';
-      const isLate = !['ready', 'delivered', 'cancelled'].includes(stKey) && due && due < todayStr;
+    const latestRows = unified.slice(0, 6).map(item => {
+      const stLabel = t('st')[item.status] || item.status || t('st').received;
+      const due = item.dueDate ? String(item.dueDate).slice(0, 10) : '';
+      const isLate = !['ready', 'delivered', 'cancelled'].includes(item.status) && due && due < todayStr;
 
       return `
         <div class="row">
           <div>
-            <strong>${esc(item.numero_fiche || item.id || '—')}</strong> · ${esc(item.client || '')}
-            <div style="font-size:16px;font-weight:600;">${esc(item.designation || '')}</div>
+            <strong>${esc(item.code)}</strong> · ${esc(item.client)}
+            <div style="font-size:16px;font-weight:600;">${esc(item.designation)}</div>
           </div>
           <span class="badge ${isLate ? 'late' : ''}">${esc(stLabel)}</span>
         </div>
