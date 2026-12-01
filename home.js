@@ -45,29 +45,21 @@ export async function render(container) {
       fiches = res2.data || [];
     }
 
-    const branchId = S.profile?.branch_id || null;
-    if (branchId && fiches.some(r => r.branch_id)) {
-      const filteredByBranch = fiches.filter(r => !r.branch_id || r.branch_id === branchId);
-      if (filteredByBranch.length > 0) {
-        fiches = filteredByBranch;
-      }
-    }
-
     const todayStr = new Date().toISOString().slice(0, 10);
 
     const newCount = fiches.filter(r => {
-      const st = String(r.status || '').toLowerCase();
-      return !st || ['received', 'quoted', 'design', 'awaiting_approval', 'approved', 'nouvelle'].includes(st);
+      const st = String(r.status || '').toLowerCase().trim();
+      return !st || ['received', 'quoted', 'design', 'awaiting_approval', 'approved', 'nouvelle', 'new'].includes(st);
     }).length;
 
     const inProdCount = fiches.filter(r => {
-      const st = String(r.status || '').toLowerCase();
-      return st === 'production' || st === 'en_production' || Boolean(r.prep_ctp || r.poste1_operateur);
+      const st = String(r.status || '').toLowerCase().trim();
+      return st === 'production' || st === 'en_production' || st === 'in_production' || Boolean(r.prep_ctp || r.poste1_operateur);
     }).length;
 
     const lateCount = fiches.filter(r => {
-      const st = String(r.status || '').toLowerCase();
-      const notDone = !['ready', 'delivered', 'cancelled', 'livree', 'annulee'].includes(st);
+      const st = String(r.status || '').toLowerCase().trim();
+      const notDone = !['ready', 'delivered', 'cancelled', 'livree', 'annulee', 'done'].includes(st);
       const due = r.date_livraison ? String(r.date_livraison).slice(0, 10) : '';
       return notDone && due && due < todayStr;
     }).length;
@@ -97,7 +89,7 @@ export async function render(container) {
     ];
 
     const latestRows = fiches.slice(0, 6).map(item => {
-      const stKey = String(item.status || 'received').toLowerCase();
+      const stKey = String(item.status || 'received').toLowerCase().trim();
       const stLabel = t('st')[stKey] || item.status || t('st').received;
       const due = item.date_livraison ? String(item.date_livraison).slice(0, 10) : '';
       const isLate = !['ready', 'delivered', 'cancelled'].includes(stKey) && due && due < todayStr;
@@ -105,7 +97,7 @@ export async function render(container) {
       return `
         <div class="row">
           <div>
-            <strong>${esc(item.numero_fiche || '—')}</strong> · ${esc(item.client || '')}
+            <strong>${esc(item.numero_fiche || item.id || '—')}</strong> · ${esc(item.client || '')}
             <div style="font-size:16px;font-weight:600;">${esc(item.designation || '')}</div>
           </div>
           <span class="badge ${isLate ? 'late' : ''}">${esc(stLabel)}</span>
