@@ -2,10 +2,12 @@ import { sb, S, t, esc, addText } from './core.js';
 
 addText({
   ar: {
-    backHome: 'العودة إلى الرئيسية'
+    backHome: 'العودة إلى الرئيسية',
+    h_low: 'المواد المنخفضة', h_inprod: 'قيد الإنتاج', h_done: 'المنجزة والأرشيف', h_add: 'إضافة كمية', h_close: 'إغلاق', h_empty: 'لا شيء هنا', h_min: 'الحد الأدنى', h_sheets: 'ورقة'
   },
   fr: {
-    backHome: "Retour à l'accueil"
+    backHome: "Retour à l'accueil",
+    h_low: 'Matières en stock bas', h_inprod: 'En production', h_done: 'Terminées et archive', h_add: 'Ajouter', h_close: 'Fermer', h_empty: 'Rien ici', h_min: 'Minimum', h_sheets: 'feuilles'
   }
 });
 
@@ -99,26 +101,25 @@ export async function render(container) {
       return notDone && due && due < todayStr;
     }).length;
 
-    let lowStockCount = 0;
-    const mats = await safeSelectAll('materials');
-    if (mats.length > 0) {
-      const bals = await safeSelectAll('stock_balances');
-      const balMap = new Map(
-        bals.map(b => [b.material_id, Number(b.available_sheets ?? b.qty_sheets ?? b.quantity ?? 0)])
-      );
-      lowStockCount = mats.filter(m => {
-        if (m.active === false) return false;
-        const minS = Number(m.min_stock_sheets ?? m.min_stock ?? 0);
-        const avail = balMap.get(m.id) ?? Number(m.stock_sheets ?? m.available_sheets ?? 0);
-        return minS > 0 && avail <= minS;
-      }).length;
-    }
+    const pv = await sb.from('paper_stock_view').select('id,name_ar,name_fr,gsm,width_cm,length_cm,sheets_on_hand,min_sheets,is_low').eq('active', true);
+    const lowItems = (pv.data || []).filter(x => x.is_low || x.sheets_on_hand < 0);
+    const lowStockCount = lowItems.length;
+    const oi = await sb.from('order_items').select('order_id,line_no,product_name');
+    const cu = await sb.from('customers').select('id,name');
+    const cName = Object.fromEntries((cu.data || []).map(c => [c.id, c.name]));
+    const oNames = {};
+    (oi.data || []).sort((a, b) => a.line_no - b.line_no).forEach(x => (oNames[x.order_id] ||= []).push(x.product_name));
+    const oTitle = o => (oNames[o.id] || []).join(' + ') || o.description || o.order_number || '';
+    const byNew = [...orders].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    const prodOrders = byNew.filter(o => normalizeStatus(o.status) === 'production');
+    const doneOrders = byNew.filter(o => ['ready', 'delivered', 'cancelled'].includes(normalizeStatus(o.status)));
 
     const cards = [
       { key: 'newOrders', label: t('newOrders'), count: newCount, targetTab: 'orders', filter: 'new', accent: 'var(--cyan)' },
-      { key: 'inProd', label: t('inProd'), count: inProdCount, targetTab: 'production', filter: 'in_prod', accent: 'var(--magenta)' },
+      { key: 'inProd', label: t('inProd'), count: prodOrders.length, panel: 'prod', accent: 'var(--magenta)' },
       { key: 'late', label: t('late'), count: lateCount, targetTab: 'orders', filter: 'late', accent: 'var(--yellow)' },
-      { key: 'lowStock', label: t('lowStock'), count: lowStockCount, targetTab: 'stock', filter: 'low_stock', accent: 'var(--cyan)' }
+      { key: 'lowStock', label: t('lowStock'), count: lowStockCount, panel: 'low', accent: 'var(--cyan)' },
+      { key: 'done', label: t('h_done'), count: doneOrders.length, panel: 'done', accent: 'var(--green)' }
     ];
 
     const latestRows = unified.slice(0, 6).map(item => {
@@ -143,8 +144,9 @@ export async function render(container) {
           <button
             type="button"
             class="card home-kpi-btn"
-            data-target-tab="${esc(c.targetTab)}"
-            data-filter="${esc(c.filter)}"
+            data-target-tab="${esc(c.targetTab || '')}"
+            data-filter="${esc(c.filter || '')}"
+            data-panel="${esc(c.panel || '')}"
             style="text-align:inherit;cursor:pointer;border-top:4px solid ${c.accent};transition:transform .15s ease,box-shadow .15s ease;"
           >
             <small>${esc(c.label)}</small>
@@ -153,6 +155,7 @@ export async function render(container) {
         `).join('')}
       </div>
 
+      <div id="hp"></div>
       <section class="card">
         <h2>${esc(t('latest'))}</h2>
         ${latestRows || `<div class="muted">${esc(t('none'))}</div>`}
@@ -163,9 +166,29 @@ export async function render(container) {
       btn.onmouseenter = () => { btn.style.transform = 'translateY(-2px)'; };
       btn.onmouseleave = () => { btn.style.transform = ''; };
       btn.onclick = () => {
+        if (btn.dataset.panel) return showPanel(btn.dataset.panel);
         navigateTo(btn.dataset.targetTab, btn.dataset.filter);
       };
     });
+    function showPanel(kind) {
+      const hp = container.querySelector('#hp');
+      const nm = x => (S.lang === 'ar' ? x.name_ar : x.name_fr);
+      const lab = x => `${nm(x)} · ${x.gsm} g · ${Number(x.width_cm)}×${Number(x.length_cm)}`;
+      const ordRow = o => `<div class="row"><span><b>${esc(oTitle(o))}</b><br><small style="color:var(--mute)">${esc(o.order_number || '')} · ${esc(cName[o.customer_id] || '')} · ${esc(String(o.delivered_at || o.due_date || o.created_at || '').slice(0, 10))}</small></span><span class="badge">${esc(t('st')[normalizeStatus(o.status)] || o.status)}</span></div>`;
+      let title = '', rows = '';
+      if (kind === 'low') {
+        title = t('h_low');
+        rows = lowItems.map(x => `<div class="row"><span><b>${esc(lab(x))}</b><br><small style="color:var(--mute)">${Number(x.sheets_on_hand).toLocaleString('fr-FR')} ${t('h_sheets')} · ${t('h_min')}: ${Number(x.min_sheets).toLocaleString('fr-FR')}</small></span><button class="btn out" data-add="${x.id}" style="min-height:40px;padding:0 10px">${t('h_add')}</button></div>`).join('');
+      } else if (kind === 'prod') { title = t('h_inprod'); rows = prodOrders.map(ordRow).join(''); }
+      else { title = t('h_done'); rows = doneOrders.map(ordRow).join(''); }
+      hp.innerHTML = `<section class="card"><div class="row" style="border:0"><h2>${esc(title)}</h2><button class="btn out" id="hx" style="min-height:40px;padding:0 10px">${t('h_close')}</button></div>${rows || `<div class="muted">${t('h_empty')}</div>`}</section>`;
+      hp.querySelector('#hx').onclick = () => (hp.innerHTML = '');
+      hp.querySelectorAll('[data-add]').forEach(b => (b.onclick = async () => {
+        const mod = await import(`./paperadd.js?v=${Date.now()}`);
+        await mod.render(container, () => render(container), b.dataset.add);
+      }));
+      hp.scrollIntoView({ behavior: 'smooth' });
+    }
   } catch (err) {
     console.error('Home render error:', err);
     container.innerHTML = `<div class="err">${esc(t('err'))}: ${esc(err?.message || '')}</div>`;
