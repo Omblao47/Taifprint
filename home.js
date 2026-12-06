@@ -156,10 +156,6 @@ export async function render(container) {
       </div>
 
       <div id="hp"></div>
-      <section class="card">
-        <h2>${esc(t('latest'))}</h2>
-        ${latestRows || `<div class="muted">${esc(t('none'))}</div>`}
-      </section>
     `;
 
     container.querySelectorAll('.home-kpi-btn').forEach(btn => {
