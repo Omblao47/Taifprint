@@ -119,7 +119,7 @@ export async function render(container) {
       { key: 'inProd', label: t('inProd'), count: prodOrders.length, panel: 'prod', accent: 'var(--magenta)' },
       { key: 'late', label: t('late'), count: lateCount, targetTab: 'orders', filter: 'late', accent: 'var(--yellow)' },
       { key: 'lowStock', label: t('lowStock'), count: lowStockCount, panel: 'low', accent: 'var(--cyan)' },
-      { key: 'done', label: t('h_done'), count: doneOrders.length, panel: 'done', accent: 'var(--green)' }
+      { key: 'done', label: t('h_done'), count: doneOrders.length, targetTab: 'archive', filter: '', accent: 'var(--green)' }
     ];
 
     const latestRows = unified.slice(0, 6).map(item => {
