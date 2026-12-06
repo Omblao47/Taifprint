@@ -21,25 +21,25 @@ export async function render(m) {
   const title = o => (names[o.id] || []).join(' + ') || o.description || o.order_number;
   const hay = o => `${title(o)} ${o.order_number} ${cName[o.customer_id] || ''}`.toLowerCase();
 
-  const card = o => `<details class="card" data-oid="${o.id}"><summary style="cursor:pointer;list-style:none">
+  const card = o => `<div class="card" data-oid="${o.id}" style="cursor:pointer">
     <div class="row" style="border:0;padding:0"><b>${esc(title(o))}</b><span class="badge ${o.status === 'cancelled' ? 'late' : ''}">${t(o.status === 'cancelled' ? 'r_cancelled' : 'r_delivered')}</span></div>
-    <small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cName[o.customer_id] || '')} · ${dd(o.delivered_at || o.due_date)}</small></summary>
-    <div class="f" data-body>${t('r_loading')}</div></details>`;
+    <small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cName[o.customer_id] || '')} · ${dd(o.delivered_at || o.due_date)}</small></div>`;
 
   const list = () => {
     const ql = q.trim().toLowerCase();
     const rows = orders.filter(o => !ql || hay(o).includes(ql)).map(card).join('');
     $('#al').innerHTML = rows || `<div class="muted">${t('r_none')}</div>`;
-    document.querySelectorAll('#al details').forEach(d => {
-      d.ontoggle = () => { if (d.open && !d.dataset.done) { d.dataset.done = '1'; load(d); } };
-    });
+    document.querySelectorAll('#al [data-oid]').forEach(d => { d.onclick = () => openPage(orders.find(x => x.id === d.dataset.oid)); });
   };
   m.innerHTML = `<div class="f"><input id="aq" type="search" placeholder="${t('r_search')}" value="${esc(q)}"></div><div id="al" class="f"></div>`;
   $('#aq').oninput = e => { q = e.target.value; list(); };
   list();
 
-  async function load(d) {
-    const o = orders.find(x => x.id === d.dataset.oid), body = d.querySelector('[data-body]');
+  async function openPage(o) {
+    window.scrollTo(0, 0);
+    m.innerHTML = `<button class="btn out" id="ab">${S.lang === 'ar' ? '← رجوع إلى الأرشيف' : '← Retour à l’archive'}</button><h2>${esc(title(o))}</h2><div class="f" id="abody">${t('r_loading')}</div>`;
+    $('#ab').onclick = () => render(m);
+    const body = $('#abody');
     try {
       const its = (await sb.from('order_items').select('*').eq('order_id', o.id).order('line_no')).data || [];
       const ids = its.map(i => i.id);
@@ -84,6 +84,6 @@ export async function render(m) {
       const pHtml = (pi.data || []).map(p => `<div class="row"><span>${Number(p.sheets).toLocaleString('fr-FR')} ${t('r_sheets')}</span><small style="color:var(--mute)">${dt(p.created_at)}</small></div>`).join('');
       body.innerHTML = `<h2>${t('r_info')}</h2>${info}<h2>${t('r_items')}</h2>${itemHtml || `<div class="muted">${t('r_none2')}</div>`}
         <h2>${t('r_log')}</h2>${evHtml || `<div class="muted">${t('r_none2')}</div>`}${pHtml ? `<h2>${t('r_paper')}</h2>${pHtml}` : ''}`;
-    } catch (e) { console.error(e); body.innerHTML = `<div class="err">${t('err')}: ${esc(e.message || e)}</div>`; delete d.dataset.done; }
+    } catch (e) { console.error(e); body.innerHTML = `<div class="err">${t('err')}: ${esc(e.message || e)}</div>`; }
   }
 }
