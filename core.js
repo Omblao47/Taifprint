@@ -28,6 +28,7 @@ export const T = {
     production: 'الإنتاج',
     orders: 'الطلبات',
     stock: 'المخزون',
+    archive: 'الأرشيف',
     tasks: 'مهامي',
     newOrders: 'طلبات جديدة',
     inProd: 'قيد الإنتاج',
@@ -71,6 +72,7 @@ export const T = {
     production: 'Production',
     orders: 'Commandes',
     stock: 'Stock',
+    archive: 'Archive',
     tasks: 'Mes tâches',
     newOrders: 'Nouvelles commandes',
     inProd: 'En production',
@@ -118,7 +120,7 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
 }[c]));
 
 export const NAV = {
-  manager: ['home', 'production', 'orders', 'stock'],
+  manager: ['home', 'production', 'orders', 'stock', 'archive'],
   production_manager: ['production', 'orders', 'stock'],
   sales: ['orders'],
   operator: ['tasks'],
@@ -130,7 +132,8 @@ const ICON = {
   production: 'M3 8h18v10H3zM7 8V4h10v4',
   orders: 'M5 3h14v18H5zM9 8h6M9 12h6',
   stock: 'M3 7l9-4 9 4v10l-9 4-9-4z',
-  tasks: 'M5 3h14v18H5zM9 12l2 2 4-4'
+  tasks: 'M5 3h14v18H5zM9 12l2 2 4-4',
+  archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4'
 };
 
 export const ic = k =>
