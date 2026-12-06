@@ -9,9 +9,9 @@ const STY = { completed: 'background:#E6F4F1;color:#0B5F58', in_progress: 'backg
 export async function render(m) {
   const bid = S.profile.branch_id, today = new Date().toISOString().slice(0, 10), hide = S.profile.role === 'production_manager';
   const R = await Promise.all([
-    sb.from('orders').select('id,order_number,status,due_date,customer_id').not('status', 'in', '(delivered,cancelled)').order('due_date', { ascending: true, nullsFirst: false }),
+    sb.from('orders').select('id,order_number,status,due_date,customer_id').not('status', 'in', '(delivered,cancelled)').eq('released', true).order('due_date', { ascending: true, nullsFirst: false }),
     sb.from('order_items').select('id,order_id,line_no,product_name,quantity,paper_item_id,pieces_per_sheet'),
-    sb.from('order_item_stages').select('id,order_item_id,stage_id,sort_order,poste,status,machine_id,done_quantity,validated,notes,started_at,production_stages(code,name_ar,name_fr)'),
+    sb.from('order_item_stages').select('id,order_item_id,stage_id,sort_order,poste,status,machine_id,done_quantity,validated,notes,started_at,production_stages(code,name_ar,name_fr,is_office)'),
     sb.from('machines').select('id,name,active').order('code'),
     sb.from('workers').select('id,full_name,active').order('full_name'),
     sb.from('stage_assignments').select('item_stage_id,worker_id'),
@@ -25,7 +25,7 @@ export async function render(m) {
   const mcN = Object.fromEntries(mc.map(x => [x.id, x.name]));
   const asBy = {}, stBy = {}, itBy = {}, stById = {}, ordOf = {};
   as.forEach(a => (asBy[a.item_stage_id] ||= []).push(a.worker_id));
-  st.forEach(s => { (stBy[s.order_item_id] ||= []).push(s); stById[s.id] = s; });
+  st.filter(s => !s.production_stages?.is_office).forEach(s => { (stBy[s.order_item_id] ||= []).push(s); stById[s.id] = s; });
   it.forEach(i => { (itBy[i.order_id] ||= []).push(i); ordOf[i.id] = i.order_id; });
   const nmx = ps => (S.lang === 'ar' ? ps?.name_ar : ps?.name_fr) || '';
   const label = s => (s.production_stages?.code === 'printing' ? `${nmx(s.production_stages)} · Poste ${s.poste || 1}` : nmx(s.production_stages));
@@ -63,8 +63,8 @@ export async function render(m) {
   async function syncOrder(orderId) {
     const ids = (itBy[orderId] || []).map(i => i.id);
     if (!ids.length) return;
-    const { data } = await sb.from('order_item_stages').select('status,production_stages(code)').in('order_item_id', ids);
-    const all = data || [];
+    const { data } = await sb.from('order_item_stages').select('status,production_stages(code,is_office)').in('order_item_id', ids);
+    const all = (data || []).filter(x => !x.production_stages?.is_office);
     const dl = all.filter(x => x.production_stages?.code === 'delivery');
     const rest = all.filter(x => x.production_stages?.code !== 'delivery');
     const done = x => ['completed', 'skipped'].includes(x.status);
