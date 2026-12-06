@@ -12,8 +12,8 @@ export async function render(m) {
   const R = await Promise.all([
     sb.from('paper_stock_view').select('*').eq('active', true).order('name_ar').order('gsm'),
     sb.from('paper_types').select('id,name_ar,name_fr').eq('active', true).order('sort_order'),
-    isM ? sb.from('paper_item_costs').select('paper_item_id,avg_cost_per_sheet') : { data: [] },
-    isM ? sb.from('paper_purchases').select('id,paper_item_id,purchase_date,reams,total_sheets,total_cost').order('created_at', { ascending: false }).limit(5) : { data: [] },
+    { data: [] },
+    { data: [] },
     sb.from('paper_issues').select('id,paper_item_id,order_id,sheets,status,issue_date').order('created_at', { ascending: false }).limit(5)
   ]);
   for (const r of R) if (r.error) throw r.error;
@@ -30,17 +30,16 @@ export async function render(m) {
   const value = items.reduce((a, i) => a + i.sheets_on_hand * (cost[i.id] || 0), 0);
   const card = (l, n, c) => `<div class="card"><small>${l}</small><div class="num" style="color:${c}">${n}</div></div>`;
 
-  const dash = () => `<div class="grid">${card(t('s_total'), nf(total), 'var(--blue)')}${card(t('s_count'), items.length, 'var(--green)')}${card(t('s_low'), lows.length, 'var(--amber)')}${isM ? card(t('s_value'), nf(Math.round(value)) + ' ' + t('s_cur'), 'var(--navy)') : ''}</div>
-  <div class="grid" style="grid-template-columns:repeat(${isM ? 3 : 2},1fr)">${isM ? `<button class="btn" data-open="paperbuy">${t('s_buy')}</button>` : ''}<button class="btn" data-open="paperissue">${t('s_issue')}</button><button class="btn out" data-open="papercount">${t('s_count_btn')}</button></div>
+  const dash = () => `<div class="grid">${card(t('s_total'), nf(total), 'var(--blue)')}${card(t('s_count'), items.length, 'var(--green)')}${card(t('s_low'), lows.length, 'var(--amber)')}</div>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr)"><button class="btn" data-open="paperadd">${S.lang === 'ar' ? 'إضافة كمية' : 'Ajouter'}</button><button class="btn" data-open="paperissue">${t('s_issue')}</button><button class="btn out" data-open="papercount">${t('s_count_btn')}</button></div>
   <button class="btn out" data-open="cutsettings">${S.lang === 'ar' ? 'إعدادات القص' : 'Réglages de coupe'}</button>
   <h2>${t('s_lowlist')}</h2><div class="card">${lows.map(i => `<div class="row"><span>${esc(label(i))}</span><span class="badge late">${nf(i.sheets_on_hand)} / ${nf(i.min_sheets)}</span></div>`).join('') || `<div class="muted">—</div>`}</div>
-  ${isM ? `<h2>${t('s_lastbuy')}</h2><div class="card">${buys.map(b => `<div class="row"><span>${esc(byId[b.paper_item_id] ? label(byId[b.paper_item_id]) : '')}<br><small style="color:var(--mute)">${esc(b.purchase_date)} · ${b.reams} ${t('s_ream')} · ${nf(b.total_sheets)} ${t('s_sheets')}</small></span><b>${nf(b.total_cost)} ${t('s_cur')}</b></div>`).join('') || `<div class="muted">${t('s_noissue')}</div>`}</div>` : ''}
   <h2>${t('s_lastiss')}</h2><div class="card">${iss.map(x => `<div class="row"><span>${esc(byId[x.paper_item_id] ? label(byId[x.paper_item_id]) : '')}<br><small style="color:var(--mute)">${esc(oName[x.order_id] || '')} · ${esc(x.issue_date)}</small></span><span><b>${nf(x.sheets)}</b> <span class="badge">${t('s_' + x.status)}</span></span></div>`).join('') || `<div class="muted">${t('s_noissue')}</div>`}</div>`;
 
   const itemsView = () => {
     const ql = q.trim().toLowerCase();
-    const rows = items.filter(i => (!fT || i.paper_type_id === fT) && (!fG || String(i.gsm) === fG) && (!fS || sz(i) === fS) && (!ql || `${nm(i)} ${i.gsm} ${sz(i)}`.toLowerCase().includes(ql))).map(i => `<div class="card f"><div class="row" style="border:0;padding:0"><b>${esc(label(i))}</b><span class="badge ${i.is_low ? 'late' : ''}">${nf(i.sheets_on_hand)} ${t('s_sheets')}</span></div>
-      <small style="color:var(--mute)">${t('s_min')}: ${nf(i.min_sheets)}${isM ? ` · ${t('s_avg')}: ${(cost[i.id] || 0).toFixed(2)} · ${t('s_val')}: ${nf(Math.round(i.sheets_on_hand * (cost[i.id] || 0)))} ${t('s_cur')}` : ''}</small>
+    const rows = items.filter(i => (!fT || i.paper_type_id === fT) && (!fG || String(i.gsm) === fG) && (!fS || sz(i) === fS) && (!ql || `${nm(i)} ${i.gsm} ${sz(i)}`.toLowerCase().includes(ql))).map(i => `<div class="card f"><div class="row" style="border:0;padding:0"><b>${esc(label(i))}</b><span class="badge ${i.is_low || i.sheets_on_hand < 0 ? 'late' : ''}">${nf(i.sheets_on_hand)} ${t('s_sheets')}</span></div>
+      <small style="color:var(--mute)">${t('s_min')}: ${nf(i.min_sheets)}</small>
       <button class="btn out" data-min="${i.id}" style="min-height:40px">${t('s_editmin')}</button></div>`).join('');
     const opts = (arr, cur) => `<option value="">${t('s_all')}</option>${arr.map(v => `<option value="${esc(v[0])}" ${cur === v[0] ? 'selected' : ''}>${esc(v[1])}</option>`).join('')}`;
     const gs = [...new Set(items.map(i => String(i.gsm)))].sort((a, b) => a - b).map(v => [v, v + ' g']);
