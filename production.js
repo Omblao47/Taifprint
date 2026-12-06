@@ -1,7 +1,7 @@
 import { sb, S, t, $, esc, addText } from './core.js';
 addText({
-ar:{p_pending:'بالانتظار',p_in_progress:'قيد العمل',p_completed:'منتهية',p_skipped:'متخطاة',p_nomc:'اختر الآلة',p_workers:'العمال',p_qty:'الكمية المنجزة',p_valid:'تم التحقق (Validation)',p_note:'ملاحظة',p_poste:'إضافة Poste سحب',p_edit:'تحديث',p_none:'لا توجد طلبيات قيد الإنتاج',p_st:'الحالة'},
-fr:{p_pending:'En attente',p_in_progress:'En cours',p_completed:'Terminée',p_skipped:'Ignorée',p_nomc:'Choisir la machine',p_workers:'Opérateurs',p_qty:'Quantité réalisée',p_valid:'Validation',p_note:'Remarque',p_poste:'Ajouter un poste de tirage',p_edit:'Mettre à jour',p_none:'Aucune commande en production',p_st:'Statut'}});
+ar:{p_pending:'بالانتظار',p_in_progress:'قيد العمل',p_completed:'منتهية',p_skipped:'متخطاة',p_nomc:'اختر الآلة',p_workers:'العمال',p_qty:'الكمية المنجزة',p_valid:'تم التحقق (Validation)',p_note:'ملاحظة',p_poste:'إضافة Poste سحب',p_edit:'تحديث',p_none:'لا توجد طلبيات قيد الإنتاج',p_st:'الحالة',p_paper:'صنف الورق الكبير',p_pps:'عدد القطع في الورقة الكبيرة',p_waste:'هدر وتلف (أوراق)',p_needpaper:'اختر صنف الورق وعدد القطع في الورقة',p_ded:'خُصم من المخزون (أوراق)',p_short:'تنبيه: المخزون ناقص بمقدار',p_ok:'حسناً',p_sh:'ورقة'},
+fr:{p_pending:'En attente',p_in_progress:'En cours',p_completed:'Terminée',p_skipped:'Ignorée',p_nomc:'Choisir la machine',p_workers:'Opérateurs',p_qty:'Quantité réalisée',p_valid:'Validation',p_note:'Remarque',p_poste:'Ajouter un poste de tirage',p_edit:'Mettre à jour',p_none:'Aucune commande en production',p_st:'Statut',p_paper:'Papier grand format',p_pps:'Pièces par grande feuille',p_waste:'Gâche (feuilles)',p_needpaper:'Choisissez le papier et le nombre de pièces par feuille',p_ded:'Déduit du stock (feuilles)',p_short:'Alerte : stock insuffisant, manque',p_ok:'OK',p_sh:'feuilles'}});
 
 const openSet = new Set();
 const STY = { completed: 'background:#E6F4F1;color:#0B5F58', in_progress: 'background:#E8EEFA;color:#1D4ED8' };
@@ -10,15 +10,16 @@ export async function render(m) {
   const bid = S.profile.branch_id, today = new Date().toISOString().slice(0, 10), hide = S.profile.role === 'production_manager';
   const R = await Promise.all([
     sb.from('orders').select('id,order_number,status,due_date,customer_id').not('status', 'in', '(delivered,cancelled)').order('due_date', { ascending: true, nullsFirst: false }),
-    sb.from('order_items').select('id,order_id,line_no,product_name,quantity'),
+    sb.from('order_items').select('id,order_id,line_no,product_name,quantity,paper_item_id,pieces_per_sheet'),
     sb.from('order_item_stages').select('id,order_item_id,stage_id,sort_order,poste,status,machine_id,done_quantity,validated,notes,started_at,production_stages(code,name_ar,name_fr)'),
     sb.from('machines').select('id,name,active').order('code'),
     sb.from('workers').select('id,full_name,active').order('full_name'),
     sb.from('stage_assignments').select('item_stage_id,worker_id'),
-    sb.from('customers').select('id,name')
+    sb.from('customers').select('id,name'),
+    sb.from('paper_stock_view').select('id,name_ar,name_fr,gsm,width_cm,length_cm,sheets_on_hand').eq('active', true).order('name_ar').order('gsm')
   ]);
   for (const r of R) if (r.error) throw r.error;
-  const [or, it, st, mc, wk, as, cu] = R.map(r => r.data || []);
+  const [or, it, st, mc, wk, as, cu, pp] = R.map(r => r.data || []);
   const cusN = Object.fromEntries(cu.map(c => [c.id, c.name]));
   const wkN = Object.fromEntries(wk.map(w => [w.id, w.full_name]));
   const mcN = Object.fromEntries(mc.map(x => [x.id, x.name]));
@@ -74,7 +75,18 @@ export async function render(m) {
     if (upd) await sb.from('orders').update(upd).eq('id', orderId);
   }
 
+  const ppLabel = i => `${S.lang === 'ar' ? i.name_ar : i.name_fr} · ${i.gsm} g · ${Number(i.width_cm)}×${Number(i.length_cm)} (${i.sheets_on_hand})`;
+  const showAlert = msg => new Promise(res => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:70;padding:16px';
+    d.innerHTML = `<div class="card f" style="width:100%;max-width:420px;border:2px solid #C62828"><b style="color:#C62828">${msg}</b><button class="btn" id="al_ok">${t('p_ok')}</button></div>`;
+    document.body.appendChild(d);
+    d.querySelector('#al_ok').onclick = () => { d.remove(); res(); };
+  });
+
   function edit(s) {
+    const oi = it.find(x => x.id === s.order_item_id) || {};
+    const isP = s.production_stages?.code === 'printing' && (s.poste || 1) === 1;
     const cur = asBy[s.id] || [], sel = new Set(cur);
     let val = !!s.validated;
     const o = document.createElement('div');
@@ -87,6 +99,9 @@ export async function render(m) {
     <div id="e_w" style="display:flex;flex-wrap:wrap;gap:6px">${wk.filter(w => w.active || sel.has(w.id)).map(w => `<button type="button" class="chip ${sel.has(w.id) ? 'on' : ''}" data-w="${w.id}">${esc(w.full_name)}</button>`).join('')}</div>
     <input id="e_q" type="number" inputmode="decimal" min="0" value="${s.done_quantity || ''}" placeholder="${t('p_qty')}">
     <button type="button" class="chip ${val ? 'on' : ''}" id="e_v">${t('p_valid')}</button>
+    ${isP ? `<small>${t('p_paper')}</small><select id="e_pi"><option value="">—</option>${pp.map(x => `<option value="${x.id}" ${oi.paper_item_id === x.id ? 'selected' : ''}>${esc(ppLabel(x))}</option>`).join('')}</select>
+    <input id="e_pps" type="number" inputmode="numeric" min="1" step="1" value="${oi.pieces_per_sheet || ''}" placeholder="${t('p_pps')}">
+    <input id="e_wa" type="number" inputmode="numeric" min="0" step="1" placeholder="${t('p_waste')}">` : ''}
     <input id="e_n" placeholder="${t('p_note')}" value="${esc(s.notes || '')}">
     <div class="err" id="e_e" role="alert"></div>
     <button class="btn" id="e_s">${t('o_save')}</button>
@@ -109,11 +124,25 @@ export async function render(m) {
       const btn = q('#e_s'); btn.disabled = true;
       try {
         const status = q('#e_st').value, now = new Date().toISOString();
+        let pick = null;
+        if (isP) {
+          pick = { item: q('#e_pi').value, pps: Math.floor(Number(q('#e_pps').value || 0)), waste: Math.floor(Number(q('#e_wa').value || 0)) };
+          if (Number(q('#e_q').value || 0) > 0 && status !== 'pending' && (!pick.item || pick.pps < 1)) throw new Error(t('p_needpaper'));
+        }
+        let note = '';
         const upd = { status, machine_id: q('#e_mc').value || null, done_quantity: Number(q('#e_q').value || 0), validated: val, validated_at: val ? now : null, notes: q('#e_n').value.trim() || null };
         if (status === 'in_progress' && !s.started_at) upd.started_at = now;
         if (status === 'completed') { upd.finished_at = now; if (!s.started_at) upd.started_at = now; }
         const r1 = await sb.from('order_item_stages').update(upd).eq('id', s.id);
         if (r1.error) throw r1.error;
+        if (pick && pick.item && pick.pps >= 1 && upd.done_quantity > 0) {
+          const rr = await sb.rpc('paper_auto_deduct', { p_stage: s.id, p_item: pick.item, p_pps: pick.pps, p_waste: Math.max(0, pick.waste) });
+          if (rr.error) throw rr.error;
+          const d = rr.data || {};
+          if (d.deducted > 0) note += `${t('p_ded')}: ${d.deducted}`;
+          if (d.short > 0) note += `${note ? '<br>' : ''}${t('p_short')} ${d.short} ${t('p_sh')}`;
+          note = { text: note, red: d.short > 0 };
+        }
         const ev = [];
         if (status !== s.status && status === 'in_progress') ev.push({ event_type: 'started' });
         if (status !== s.status && status === 'completed') ev.push({ event_type: 'completed' });
@@ -126,7 +155,9 @@ export async function render(m) {
         if (upd.done_quantity !== Number(s.done_quantity || 0)) ev.push({ event_type: 'quantity', quantity: upd.done_quantity });
         if (ev.length) await sb.from('stage_events').insert(ev.map(e => ({ branch_id: bid, item_stage_id: s.id, ...e })));
         await syncOrder(ordOf[s.order_item_id]);
-        openSet.add(ordOf[s.order_item_id]); close(); render(m);
+        openSet.add(ordOf[s.order_item_id]); close();
+        if (note && note.red) await showAlert(note.text);
+        render(m);
       } catch (e) { console.error(e); err(t('err') + ': ' + (e.message || e)); btn.disabled = false; }
     };
   }
