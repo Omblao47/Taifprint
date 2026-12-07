@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TAIF diag</title>
+<style>body{font:16px/1.5 system-ui;padding:14px;background:#fff;color:#111}h1{font-size:20px}.ok{color:#0a7a2f}.bad{color:#c00000;font-weight:700}.w{color:#b45f00}pre{white-space:pre-wrap;word-break:break-word;background:#f3f4f6;padding:8px;border-radius:8px}</style></head>
+<body><h1>TAIF PRINT – diagnostic</h1><div id="o">running…</div>
+<script type="module">
+const o = document.getElementById('o'); const lines = [];
+const out = (cls, s) => { lines.push(`<div class="${cls}">${s}</div>`); o.innerHTML = lines.join(''); };
+const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r({ timeout: true }), ms))]);
+try {
+  const { sb } = await import('./core.js?v=' + Date.now());
+  out('ok', 'core.js loaded');
+  for (const f of ['app.js', 'home.js', 'production.js', 'orders.js', 'office.js', 'stock.js', 'archive.js', 'neworder.js', 'jobtype.js']) {
+    try { const r = await fetch('./' + f + '?v=' + Date.now()); const t = await r.text(); out(r.ok ? 'ok' : 'bad', `${f}: HTTP ${r.status}, ${t.length} bytes${f === 'app.js' ? (t.includes('tabSeq') ? ' (new version)' : ' (OLD version)') : ''}`); } catch (e) { out('bad', `${f}: ${e.message}`); }
+  }
+  let t0 = Date.now();
+  const s = await withTimeout(sb.auth.getSession(), 8000);
+  if (s.timeout) out('bad', 'getSession: TIMEOUT 8s'); else out(s.data?.session ? 'ok' : 'w', `getSession: ${s.data?.session ? 'logged in' : 'NO SESSION'} (${Date.now() - t0}ms)`);
+  const tables = ['profiles', 'orders', 'order_items', 'order_item_stages', 'production_stages', 'machines', 'workers', 'customers', 'paper_stock_view', 'stage_events', 'cutting_parameters'];
+  for (const tb of tables) {
+    t0 = Date.now();
+    const r = await withTimeout(sb.from(tb).select('*').limit(3), 10000);
+    const ms = Date.now() - t0;
+    if (r.timeout) out('bad', `${tb}: TIMEOUT 10s`);
+    else if (r.error) out('bad', `${tb}: ERROR ${r.error.code || ''} ${r.error.message} (${ms}ms)`);
+    else out('ok', `${tb}: ${r.data.length} rows (${ms}ms)`);
+  }
+  t0 = Date.now();
+  const r2 = await withTimeout(sb.from('orders').select('id,released').limit(1), 8000);
+  out(r2.error ? 'bad' : 'ok', 'orders.released: ' + (r2.timeout ? 'TIMEOUT' : r2.error ? r2.error.message : 'column exists'));
+  const r3 = await withTimeout(sb.from('order_items').select('id,sheet_w_cm,pieces_per_sheet').limit(1), 8000);
+  out(r3.error ? 'bad' : 'ok', 'order_items.sheet_w_cm: ' + (r3.timeout ? 'TIMEOUT' : r3.error ? r3.error.message : 'column exists'));
+  const r4 = await withTimeout(sb.from('production_stages').select('code,is_office').limit(30), 8000);
+  out(r4.error ? 'bad' : 'ok', 'production_stages.is_office: ' + (r4.timeout ? 'TIMEOUT' : r4.error ? r4.error.message : 'ok ' + (r4.data || []).filter(x => x.is_office).map(x => x.code).join(',')));
+  out('ok', '--- running each screen on your real data ---');
+  const { S } = await import('./core.js');
+  const { data: ses } = await sb.auth.getSession();
+  const { data: prof } = await sb.from('profiles').select('*').eq('user_id', ses.session.user.id).maybeSingle();
+  S.profile = prof; out(prof ? 'ok' : 'bad', 'profile role: ' + (prof && prof.role));
+  for (const tabName of ['home', 'production', 'orders', 'office', 'stock', 'archive']) {
+    const div = document.createElement('div'); div.style.display = 'none'; document.body.appendChild(div);
+    t0 = Date.now();
+    try {
+      const mod = await import('./' + tabName + '.js?v=' + Date.now());
+      const r = await withTimeout(mod.render(div).then(() => 'done'), 15000);
+      out(r === 'done' ? 'ok' : 'bad', tabName + ': ' + (r === 'done' ? 'rendered OK' : 'TIMEOUT 15s') + ' (' + (Date.now() - t0) + 'ms) text="' + div.innerText.slice(0, 60).replace(/\n/g, ' ') + '"');
+    } catch (e) { out('bad', tabName + ': ERROR ' + (e.message || e)); }
+  }
+  out('ok', 'DONE');
+} catch (e) { out('bad', 'FATAL: ' + (e.message || e)); }
+</script></body></html>
