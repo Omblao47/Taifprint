@@ -40,7 +40,7 @@ function syncNav() {
     void sec.offsetWidth;
     sec.style.animation = '';
   }
-  document.querySelectorAll('[data-tab]').forEach(b => {
+  document.querySelectorAll('.nav [data-tab]').forEach(b => {
     b.classList.toggle('on', b.dataset.tab === S.tab);
   });
   const backBtn = $('#bk');
@@ -126,7 +126,7 @@ function shell() {
     await sb.auth.signOut();
     login();
   };
-  document.querySelectorAll('[data-tab]').forEach(b => {
+  document.querySelectorAll('.nav [data-tab]').forEach(b => {
     b.onclick = () => openTab(b.dataset.tab, '');
   });
   tab();
