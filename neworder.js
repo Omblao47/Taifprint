@@ -1,4 +1,5 @@
 import { sb, S, t, $, esc, addText } from './core.js';
+import { prepOrderItems } from './autoprep.js';
 addText({
 ar:{n_item:'منتج',n_rm:'حذف',n_pt:'نوع الطباعة',n_prod:'التسمية (Désignation) مثال: Flyer',n_size:'المقاس (Format)',n_qty:'الكمية للسحب (QNT tirage)',n_qp:'عدد القطع (QNT pcs)',n_paper:'نوع الورق (Type)',n_gr:'الوزن (Grammage)',n_price:'سعر الوحدة (اختياري)',n_die:'رقم قالب القص',n_dieimg:'صورة القالب',n_design:'ملف التصميم (PDF أو صورة)',n_fnote:'ملاحظات المنتج',n_cust:'اختر الزبون',n_oimg:'صورة الطلبية',n_add:'إضافة منتج آخر',n_pick:'التسليم في المحل',n_home:'توصيل',n_total:'المبلغ الكلي',n_ecust:'اختر الزبون أولاً',n_eitem:'اكتب التسمية والكمية لكل منتج',n_edep:'العربون أكبر من المبلغ الكلي',n_ds:'التصميم',n_in:'داخل المطبعة',n_out:'خارج المطبعة',n_od:'تاريخ الطلب',n_desig:'تسمية الطلبية (اختياري)',n_nf:'عدد الأوراق',n_ff:'المقاس النهائي (Format fini)',n_pk:'التغليف بواسطة',n_rem:'ملاحظات (Remarque)',n_g_impression:'الطباعة (Impression)',n_g_plates:'الألواح (Plaques)',n_g_lamination:'التغليف الحراري (Pelliculage)',n_g_finishing:'التشطيب (Façonnage)',n_g_others:'أخرى (Autres)'},
 fr:{n_item:'Produit',n_rm:'Supprimer',n_pt:'Type d’impression',n_prod:'Désignation (ex. Flyer)',n_size:'Format',n_qty:'QNT tirage',n_qp:'QNT pcs',n_paper:'Papier (type)',n_gr:'Grammage',n_price:'Prix unitaire (facultatif)',n_die:'N° du moule de découpe',n_dieimg:'Photo du moule',n_design:'Fichier de design (PDF ou image)',n_fnote:'Notes du produit',n_cust:'Choisir le client',n_oimg:'Photo de la commande',n_add:'Ajouter un produit',n_pick:'Retrait en magasin',n_home:'Livraison',n_total:'Montant total',n_ecust:'Choisissez d’abord le client',n_eitem:'Indiquez désignation et quantité',n_edep:'L’acompte dépasse le total',n_ds:'Design',n_in:'Dans l’imprimerie',n_out:'À l’extérieur',n_od:'Date de commande',n_desig:'Désignation de la commande (facultatif)',n_nf:'Nbr feuilles',n_ff:'Format fini',n_pk:'Emballage par',n_rem:'Remarque',n_g_impression:'Impression',n_g_plates:'Préparation des plaques',n_g_lamination:'Pelliculage',n_g_finishing:'Façonnage',n_g_others:'Autres'}});
@@ -134,6 +135,7 @@ export async function render(m, back) {
       if (fin.length) { const { error } = await sb.from('order_item_finishing').insert(fin); if (error) throw error; }
       if (files.length) { const { error } = await sb.from('order_files').insert(files); if (error) throw error; }
       if (dep > 0) { const { error } = await sb.from('payments').insert({ branch_id: bid, order_id: o.id, amount: dep, method: 'cash', notes: 'deposit' }); if (error) throw error; }
+      try { await prepOrderItems(o.id); } catch (e) { console.warn('auto prep', e); }
       back();
     } catch (e) {
       console.error(e);
