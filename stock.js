@@ -31,8 +31,7 @@ export async function render(m) {
   const card = (l, n, c) => `<div class="card"><small>${l}</small><div class="num" style="color:${c}">${n}</div></div>`;
 
   const dash = () => `<div class="grid">${card(t('s_total'), nf(total), 'var(--blue)')}${card(t('s_count'), items.length, 'var(--green)')}${card(t('s_low'), lows.length, 'var(--amber)')}</div>
-  <div class="grid" style="grid-template-columns:repeat(3,1fr)"><button class="btn" data-open="paperadd">${S.lang === 'ar' ? 'إضافة كمية' : 'Ajouter'}</button><button class="btn" data-open="paperissue">${t('s_issue')}</button><button class="btn out" data-open="papercount">${t('s_count_btn')}</button></div>
-  <button class="btn out" data-open="cutsettings">${S.lang === 'ar' ? 'إعدادات القص' : 'Réglages de coupe'}</button>
+  <button class="btn" data-open="paperadd">${S.lang === 'ar' ? 'إضافة كمية' : 'Ajouter une quantité'}</button>
   <h2>${t('s_lowlist')}</h2><div class="card">${lows.map(i => `<div class="row"><span>${esc(label(i))}</span><span class="badge late">${nf(i.sheets_on_hand)} / ${nf(i.min_sheets)}</span></div>`).join('') || `<div class="muted">—</div>`}</div>
   <h2>${t('s_lastiss')}</h2><div class="card">${iss.map(x => `<div class="row"><span>${esc(byId[x.paper_item_id] ? label(byId[x.paper_item_id]) : '')}<br><small style="color:var(--mute)">${esc(oName[x.order_id] || '')} · ${esc(x.issue_date)}</small></span><span><b>${nf(x.sheets)}</b> <span class="badge">${t('s_' + x.status)}</span></span></div>`).join('') || `<div class="muted">${t('s_noissue')}</div>`}</div>`;
 
