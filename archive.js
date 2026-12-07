@@ -1,9 +1,9 @@
 import { sb, S, t, $, esc, addText } from './core.js';
 addText({
-ar:{r_search:'ابحث بالمنتج أو الرقم أو الزبون',r_none:'الأرشيف فارغ',r_info:'معلومات الطلبية',r_cust:'الزبون',r_no:'رقم الطلبية',r_odate:'تاريخ الطلب',r_due:'تاريخ التسليم',r_deliv:'تم التسليم',r_dm:'طريقة التسليم',r_notes:'ملاحظات الطلبية',r_items:'المنتجات والمراحل',r_started:'بدأت',r_finished:'انتهت',r_workers:'العمال',r_machine:'الآلة',r_qty:'الكمية',r_note:'ملاحظة',r_log:'سجل ما حدث',r_paper:'الورق المصروف',r_sheets:'ورقة',r_loading:'جارٍ التحميل…',r_none2:'لا يوجد',r_cancelled:'ملغاة',r_delivered:'مُسلَّمة',ev_started:'بدأت المرحلة',ev_completed:'اكتملت المرحلة',ev_assigned:'تعيين',ev_quantity:'تسجيل كمية',ev_other:'حدث',r_spec:'المواصفات',r_perm:'دائم',r_temp:'مؤقت'},
-fr:{r_search:'Rechercher produit, numéro ou client',r_none:'Archive vide',r_info:'Informations',r_cust:'Client',r_no:'N° commande',r_odate:'Date de commande',r_due:'Date de livraison',r_deliv:'Livrée le',r_dm:'Mode de livraison',r_notes:'Remarques',r_items:'Produits et étapes',r_started:'Début',r_finished:'Fin',r_workers:'Opérateurs',r_machine:'Machine',r_qty:'Quantité',r_note:'Remarque',r_log:'Historique',r_paper:'Papier sorti',r_sheets:'feuilles',r_loading:'Chargement…',r_none2:'Aucun',r_cancelled:'Annulée',r_delivered:'Livrée',ev_started:'Étape démarrée',ev_completed:'Étape terminée',ev_assigned:'Affectation',ev_quantity:'Quantité saisie',ev_other:'Événement',r_spec:'Spécifications',r_perm:'Permanent',r_temp:'Temporaire'}});
+ar:{r_search:'ابحث بالمنتج أو الرقم أو الزبون',r_none:'الأرشيف فارغ',r_info:'معلومات الطلبية',r_cust:'الزبون',r_no:'رقم الطلبية',r_odate:'تاريخ الطلب',r_due:'تاريخ التسليم',r_deliv:'تم التسليم',r_dm:'طريقة التسليم',r_notes:'ملاحظات الطلبية',r_items:'المنتجات والمراحل',r_started:'بدأت',r_finished:'انتهت',r_workers:'العمال',r_machine:'الآلة',r_qty:'الكمية',r_note:'ملاحظة',r_log:'سجل ما حدث',r_paper:'الورق المصروف',r_sheets:'ورقة',r_loading:'جارٍ التحميل…',r_none2:'لا يوجد',r_cancelled:'ملغاة',r_delivered:'مُسلَّمة',ev_started:'بدأت المرحلة',ev_completed:'اكتملت المرحلة',ev_assigned:'تعيين',ev_quantity:'تسجيل كمية',ev_other:'حدث',r_spec:'المواصفات',r_perm:'دائم',r_temp:'مؤقت',a_unset:'غير محدد',a_reorder:'إعادة الطلب',a_date:'تاريخ التسليم الجديد',a_ok:'تأكيد',a_del:'حذف',a_delq:'حذف هذه الطلبية نهائياً مع كل ما يخصها؟',a_yes:'نعم، احذف',a_done:'تم إنشاء الطلبية',o_cancel:'إلغاء',r_jt:'نوع العمل'},
+fr:{r_search:'Rechercher produit, numéro ou client',r_none:'Archive vide',r_info:'Informations',r_cust:'Client',r_no:'N° commande',r_odate:'Date de commande',r_due:'Date de livraison',r_deliv:'Livrée le',r_dm:'Mode de livraison',r_notes:'Remarques',r_items:'Produits et étapes',r_started:'Début',r_finished:'Fin',r_workers:'Opérateurs',r_machine:'Machine',r_qty:'Quantité',r_note:'Remarque',r_log:'Historique',r_paper:'Papier sorti',r_sheets:'feuilles',r_loading:'Chargement…',r_none2:'Aucun',r_cancelled:'Annulée',r_delivered:'Livrée',ev_started:'Étape démarrée',ev_completed:'Étape terminée',ev_assigned:'Affectation',ev_quantity:'Quantité saisie',ev_other:'Événement',r_spec:'Spécifications',r_perm:'Permanent',r_temp:'Temporaire',a_unset:'Non défini',a_reorder:'Recommander',a_date:'Nouvelle date de livraison',a_ok:'Confirmer',a_del:'Supprimer',a_delq:'Supprimer définitivement cette commande et tout ce qui la concerne ?',a_yes:'Oui, supprimer',a_done:'Commande créée',o_cancel:'Annuler',r_jt:'Type de travail'}});
 
-let q = '';
+let q = '', flash = '';
 const dt = v => (v ? String(v).replace('T', ' ').slice(0, 16) : '—');
 const dd = v => (v ? String(v).slice(0, 10) : '—');
 
@@ -31,9 +31,69 @@ export async function render(m) {
     $('#al').innerHTML = rows || `<div class="muted">${t('r_none')}</div>`;
     document.querySelectorAll('#al [data-oid]').forEach(d => { d.onclick = () => openPage(orders.find(x => x.id === d.dataset.oid)); });
   };
-  m.innerHTML = `<div class="f"><input id="aq" type="search" placeholder="${t('r_search')}" value="${esc(q)}"></div><div id="al" class="f"></div>`;
+  m.innerHTML = `${flash ? `<div class="card" role="status">${esc(flash)}</div>` : ''}<div class="f"><input id="aq" type="search" placeholder="${t('r_search')}" value="${esc(q)}"></div><div id="al" class="f"></div>`;
+  flash = '';
   $('#aq').oninput = e => { q = e.target.value; list(); };
   list();
+
+
+  const bid = S.profile.branch_id;
+  function reorder(o) {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px';
+    d.innerHTML = `<div class="card f" style="width:100%;max-width:420px"><b>${esc(title(o))}</b><label><small>${t('a_date')}</small><input id="rd" type="date"></label>
+    <div class="err" id="re" role="alert"></div><button class="btn" id="ro">${t('a_ok')}</button><button class="btn out" id="rc">${t('o_cancel')}</button></div>`;
+    document.body.appendChild(d);
+    d.querySelector('#rc').onclick = () => d.remove();
+    d.querySelector('#ro').onclick = async () => {
+      const btn = d.querySelector('#ro'), err = x => (d.querySelector('#re').textContent = x);
+      btn.disabled = true;
+      try {
+        const [it, fl] = await Promise.all([
+          sb.from('order_items').select('*').eq('order_id', o.id).order('line_no'),
+          sb.from('order_files').select('*').eq('order_id', o.id)
+        ]);
+        if (it.error || fl.error) throw (it.error || fl.error);
+        const ids = it.data.map(i => i.id);
+        const fn = ids.length ? await sb.from('order_item_finishing').select('order_item_id,finishing_option_id').in('order_item_id', ids) : { data: [] };
+        if (fn.error) throw fn.error;
+        const { data: no, error: e1 } = await sb.from('orders').insert({ branch_id: bid, customer_id: o.customer_id, description: o.description, total_amount: o.total_amount, deposit_amount: 0, due_date: d.querySelector('#rd').value || null, delivery_method: o.delivery_method, delivery_address: o.delivery_address, design_source: o.design_source, internal_notes: o.internal_notes, job_type: 'permanent' }).select('id,order_number').single();
+        if (e1) throw e1;
+        const rows = it.data.map(i => ({ order_id: no.id, branch_id: bid, line_no: i.line_no, print_type_id: i.print_type_id, product_name: i.product_name, size: i.size, paper: i.paper, colors: i.colors, grammage: i.grammage, quantity: i.quantity, qty_pcs: i.qty_pcs, sheets_count: i.sheets_count, finished_format: i.finished_format, packaging_by: i.packaging_by, unit_price: i.unit_price, die_number: i.die_number, finishing_notes: i.finishing_notes }));
+        const { data: ni, error: e2 } = await sb.from('order_items').insert(rows).select('id,line_no');
+        if (e2) throw e2;
+        const map = {};
+        it.data.forEach(i => { map[i.id] = ni.find(x => x.line_no === i.line_no)?.id; });
+        if (fn.data.length) { const { error } = await sb.from('order_item_finishing').insert(fn.data.map(f => ({ order_item_id: map[f.order_item_id], finishing_option_id: f.finishing_option_id, branch_id: bid }))); if (error) throw error; }
+        if (fl.data.length) { const { error } = await sb.from('order_files').insert(fl.data.map(f => ({ branch_id: bid, order_id: no.id, order_item_id: f.order_item_id ? map[f.order_item_id] : null, kind: f.kind, storage_path: f.storage_path, file_name: f.file_name, uploaded_by: S.profile.user_id }))); if (error) throw error; }
+        d.remove();
+        flash = `${t('a_done')}: ${no.order_number}`;
+        render(m);
+      } catch (e) { console.error(e); err(t('err') + ': ' + (e.message || e)); btn.disabled = false; }
+    };
+  }
+
+  function del(o) {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px';
+    d.innerHTML = `<div class="card f" style="width:100%;max-width:420px"><b>${esc(title(o))}</b><div>${t('a_delq')}</div>
+    <div class="err" id="de" role="alert"></div><button class="btn" id="dy" style="background:var(--red)">${t('a_yes')}</button><button class="btn out" id="dc">${t('o_cancel')}</button></div>`;
+    document.body.appendChild(d);
+    d.querySelector('#dc').onclick = () => d.remove();
+    d.querySelector('#dy').onclick = async () => {
+      const btn = d.querySelector('#dy');
+      btn.disabled = true;
+      try {
+        const p = await sb.from('payments').delete().eq('order_id', o.id);
+        if (p.error) throw p.error;
+        const r = await sb.from('orders').delete().eq('id', o.id);
+        if (r.error) throw r.error;
+        d.remove();
+        render(m);
+      } catch (e) { console.error(e); d.querySelector('#de').textContent = t('err') + ': ' + (e.message || e); btn.disabled = false; }
+    };
+  }
+
 
   async function openPage(o) {
     window.scrollTo(0, 0);
@@ -83,7 +143,12 @@ export async function render(m) {
       }).join('');
       const pHtml = (pi.data || []).map(p => `<div class="row"><span>${Number(p.sheets).toLocaleString('fr-FR')} ${t('r_sheets')}</span><small style="color:var(--mute)">${dt(p.created_at)}</small></div>`).join('');
       body.innerHTML = `<h2>${t('r_info')}</h2>${info}<h2>${t('r_items')}</h2>${itemHtml || `<div class="muted">${t('r_none2')}</div>`}
+        <h2>${t('r_jt')}</h2><div class="grid"><button class="btn ${o.job_type === 'permanent' ? '' : 'out'}" data-jt="permanent">${t('r_perm')}</button><button class="btn ${o.job_type === 'temporary' ? '' : 'out'}" data-jt="temporary">${t('r_temp')}</button></div>
+        ${o.job_type === 'permanent' && o.status === 'delivered' ? `<button class="btn" id="rr">${t('a_reorder')}</button>` : ''}<button class="btn out" id="rd" style="border-color:var(--magenta)">${t('a_del')}</button>
         <h2>${t('r_log')}</h2>${evHtml || `<div class="muted">${t('r_none2')}</div>`}${pHtml ? `<h2>${t('r_paper')}</h2>${pHtml}` : ''}`;
+      body.querySelectorAll('[data-jt]').forEach(b => (b.onclick = async () => { const r = await sb.from('orders').update({ job_type: b.dataset.jt }).eq('id', o.id); if (r.error) return alert(r.error.message); o.job_type = b.dataset.jt; openPage(o); }));
+      if (body.querySelector('#rr')) body.querySelector('#rr').onclick = () => reorder(o);
+      body.querySelector('#rd').onclick = () => del(o);
     } catch (e) { console.error(e); body.innerHTML = `<div class="err">${t('err')}: ${esc(e.message || e)}</div>`; }
   }
 }
