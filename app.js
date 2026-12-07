@@ -32,6 +32,14 @@ export function goBack() {
 }
 
 function syncNav() {
+  document.body.dataset.tab = S.tab || 'login';
+  const sec = $('#sec');
+  if (sec) {
+    sec.textContent = t(S.tab);
+    sec.style.animation = 'none';
+    void sec.offsetWidth;
+    sec.style.animation = '';
+  }
   document.querySelectorAll('[data-tab]').forEach(b => {
     b.classList.toggle('on', b.dataset.tab === S.tab);
   });
@@ -44,6 +52,7 @@ function syncNav() {
 
 function login(msg = '') {
   applyLang();
+  document.body.dataset.tab = 'login';
   S.history = [];
   S.homeFilter = '';
   $('#app').innerHTML = `
@@ -104,12 +113,14 @@ function shell() {
       <button class="ghost" id="lg" aria-label="language">${S.lang === 'ar' ? 'FR' : 'AR'}</button>
       <button class="ghost" id="lo" aria-label="${t('logout')}">${t('logout')}</button>
     </header>
+    <div class="sec" id="sec"></div>
     <main id="main"></main>
     <nav class="nav">
       ${NAV[p.role].map(k => `<button data-tab="${k}" class="${k === S.tab ? 'on' : ''}">${ic(k)}${t(k)}</button>`).join('')}
     </nav>
   `;
   $('#bk').onclick = () => goBack();
+  syncNav();
   $('#lg').onclick = () => flip(shell);
   $('#lo').onclick = async () => {
     await sb.auth.signOut();
