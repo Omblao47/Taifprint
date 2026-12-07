@@ -1,7 +1,7 @@
 import { sb, S, t, $, esc, addText } from './core.js';
 addText({
-ar:{p_pending:'بالانتظار',p_in_progress:'قيد العمل',p_completed:'منتهية',p_skipped:'متخطاة',p_nomc:'اختر الآلة',p_workers:'العمال',p_qty:'الكمية المنجزة',p_valid:'تم التحقق (Validation)',p_note:'ملاحظة',p_poste:'إضافة Poste سحب',p_edit:'تحديث',p_none:'لا توجد طلبيات قيد الإنتاج',p_st:'الحالة',p_paper:'صنف الورق الكبير',p_pps:'عدد القطع في الورقة الكبيرة',p_waste:'هدر وتلف (أوراق)',p_needpaper:'اختر صنف الورق وعدد القطع في الورقة',p_ded:'خُصم من المخزون (أوراق)',p_short:'تنبيه: المخزون ناقص بمقدار',p_ok:'حسناً',p_done:'منجزة',p_sh:'ورقة'},
-fr:{p_pending:'En attente',p_in_progress:'En cours',p_completed:'Terminée',p_skipped:'Ignorée',p_nomc:'Choisir la machine',p_workers:'Opérateurs',p_qty:'Quantité réalisée',p_valid:'Validation',p_note:'Remarque',p_poste:'Ajouter un poste de tirage',p_edit:'Mettre à jour',p_none:'Aucune commande en production',p_st:'Statut',p_paper:'Papier grand format',p_pps:'Pièces par grande feuille',p_waste:'Gâche (feuilles)',p_needpaper:'Choisissez le papier et le nombre de pièces par feuille',p_ded:'Déduit du stock (feuilles)',p_short:'Alerte : stock insuffisant, manque',p_ok:'OK',p_done:'Terminée',p_sh:'feuilles'}});
+ar:{p_pending:'بالانتظار',p_in_progress:'قيد العمل',p_completed:'منتهية',p_skipped:'متخطاة',p_nomc:'اختر الآلة',p_workers:'العمال',p_qty:'الكمية المنجزة',p_valid:'تم التحقق (Validation)',p_note:'ملاحظة',p_poste:'إضافة Poste سحب',p_edit:'تحديث',p_none:'لا توجد طلبيات قيد الإنتاج',p_st:'الحالة',p_paper:'صنف الورق الكبير',p_pps:'عدد القطع في الورقة الكبيرة',p_waste:'هدر وتلف (أوراق)',p_needpaper:'اختر صنف الورق وعدد القطع في الورقة',p_ded:'خُصم من المخزون (أوراق)',p_short:'تنبيه: المخزون ناقص بمقدار',p_ok:'حسناً',p_nedit:'تعديل',p_ipaper:'الورق',p_igr:'الوزن',p_iqty:'العدد',p_isheet:'الورقة الكبيرة',p_ipiece:'القطعة',p_ipps:'القطع في الورقة',p_isheets:'أوراق لازمة',p_isize:'المقاس',p_done:'منجزة',p_sh:'ورقة'},
+fr:{p_pending:'En attente',p_in_progress:'En cours',p_completed:'Terminée',p_skipped:'Ignorée',p_nomc:'Choisir la machine',p_workers:'Opérateurs',p_qty:'Quantité réalisée',p_valid:'Validation',p_note:'Remarque',p_poste:'Ajouter un poste de tirage',p_edit:'Mettre à jour',p_none:'Aucune commande en production',p_st:'Statut',p_paper:'Papier grand format',p_pps:'Pièces par grande feuille',p_waste:'Gâche (feuilles)',p_needpaper:'Choisissez le papier et le nombre de pièces par feuille',p_ded:'Déduit du stock (feuilles)',p_short:'Alerte : stock insuffisant, manque',p_ok:'OK',p_nedit:'Modifier',p_ipaper:'Papier',p_igr:'Grammage',p_iqty:'Quantité',p_isheet:'Grande feuille',p_ipiece:'Pièce',p_ipps:'Pièces/feuille',p_isheets:'Feuilles nécessaires',p_isize:'Format',p_done:'Terminée',p_sh:'feuilles'}});
 
 const openSet = new Set();
 const STY = { completed: 'background:#E6F4F1;color:#0B5F58', in_progress: 'background:#E8EEFA;color:#1D4ED8' };
@@ -10,7 +10,7 @@ export async function render(m) {
   const bid = S.profile.branch_id, today = new Date().toISOString().slice(0, 10), hide = S.profile.role === 'production_manager';
   const R = await Promise.all([
     sb.from('orders').select('id,order_number,status,due_date,customer_id').not('status', 'in', '(delivered,cancelled)').eq('released', true).order('due_date', { ascending: true, nullsFirst: false }),
-    sb.from('order_items').select('id,order_id,line_no,product_name,quantity,paper_item_id,pieces_per_sheet'),
+    sb.from('order_items').select('id,order_id,line_no,product_name,quantity,paper_item_id,pieces_per_sheet,paper,grammage,size,qty_pcs,sheets_count,sheet_w_cm,sheet_l_cm,piece_w_cm,piece_l_cm,finished_format,finishing_notes'),
     sb.from('order_item_stages').select('id,order_item_id,stage_id,sort_order,poste,status,machine_id,done_quantity,validated,notes,started_at,production_stages(code,name_ar,name_fr,is_office)'),
     sb.from('machines').select('id,name,active').order('code'),
     sb.from('workers').select('id,full_name,active').order('full_name'),
@@ -39,9 +39,15 @@ export async function render(m) {
     const info = [mcN[s.machine_id], ws, s.done_quantity ? `${s.done_quantity}` : '', s.validated ? '✔' : ''].filter(Boolean).join(' · ');
     return `<div class="row"><span><b>${esc(label(s))}</b><br><small style="color:var(--mute)">${esc(info)}</small></span>
     <span style="display:flex;gap:6px;align-items:center"><span class="badge" style="${STY[s.status] || ''}">${t('p_' + s.status)}</span>
-    <button class="btn out" data-edit="${s.id}" style="min-height:40px;padding:0 10px">${t('p_edit')}</button></span></div>`;
+    <button class="btn out" data-edit="${s.id}" style="min-height:44px;padding:0 10px">${t('p_edit')}</button><button class="btn out" data-nedit="${s.id}" style="min-height:44px;padding:0 10px">${t('p_nedit')}</button></span></div>`;
   };
-  const itemBlock = i => `<div style="margin-top:10px"><b>${esc(i.product_name)}</b> <small>· ${i.quantity}</small>
+  const kv = (k, v) => (v ? `<div class="row" style="padding:6px 0"><span>${k}</span><b>${esc(v)}</b></div>` : '');
+  const infoBlock = i => {
+    const sheet = i.sheet_w_cm && i.sheet_l_cm ? `${Number(i.sheet_w_cm)}×${Number(i.sheet_l_cm)}` : '';
+    const piece = i.piece_w_cm && i.piece_l_cm ? `${Number(i.piece_w_cm)}×${Number(i.piece_l_cm)}` : '';
+    return `<div class="card" style="background:var(--tint,#f4f6fa);box-shadow:none;margin:8px 0">${kv(t('p_ipaper'), i.paper)}${kv(t('p_igr'), i.grammage)}${kv(t('p_iqty'), i.quantity)}${kv(t('p_isize'), i.size)}${kv(t('p_isheet'), sheet)}${kv(t('p_ipiece'), piece)}${kv(t('p_ipps'), i.pieces_per_sheet)}${kv(t('p_isheets'), i.pieces_per_sheet ? Math.ceil(i.quantity / i.pieces_per_sheet) : '')}${kv(t('p_note'), i.finishing_notes)}</div>`;
+  };
+  const itemBlock = i => `<div style="margin-top:10px"><b>${esc(i.product_name)}</b> <small>· ${i.quantity}</small>${infoBlock(i)}
     ${(stBy[i.id] || []).filter(s => s.status !== 'skipped').sort((a, b) => a.sort_order - b.sort_order || a.poste - b.poste).map(stageRow).join('')}</div>`;
   const orderCard = o => {
     const items = (itBy[o.id] || []).sort((a, b) => a.line_no - b.line_no);
@@ -59,6 +65,7 @@ export async function render(m) {
   ${or.length ? or.map(orderCard).join('') : `<div class="muted">${t('p_none')}</div>`}`;
   m.querySelectorAll('details').forEach(d => (d.ontoggle = () => (d.open ? openSet.add(d.dataset.oid) : openSet.delete(d.dataset.oid))));
   m.querySelectorAll('[data-edit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.edit])));
+  m.querySelectorAll('[data-nedit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.nedit], true)));
 
   async function syncOrder(orderId) {
     const ids = (itBy[orderId] || []).map(i => i.id);
@@ -84,7 +91,7 @@ export async function render(m) {
     d.querySelector('#al_ok').onclick = () => { d.remove(); res(); };
   });
 
-  function edit(s) {
+  function edit(s, nOnly) {
     const oi = it.find(x => x.id === s.order_item_id) || {};
     const isP = s.production_stages?.code === 'printing' && (s.poste || 1) === 1;
     const cur = asBy[s.id] || [], sel = new Set(cur);
@@ -93,16 +100,16 @@ export async function render(m) {
     o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:50';
     o.innerHTML = `<div class="card f" style="width:100%;max-width:720px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0">
     <b>${esc(label(s))}</b>
-    <small>${t('p_workers')}</small>
-    <div id="e_w" style="display:flex;flex-wrap:wrap;gap:6px">${wk.filter(w => w.active || sel.has(w.id)).map(w => `<button type="button" class="chip ${sel.has(w.id) ? 'on' : ''}" data-w="${w.id}">${esc(w.full_name)}</button>`).join('')}</div>
+    ${nOnly ? '<div id="e_w" hidden></div>' : `<small>${t('p_workers')}</small>
+    <div id="e_w" style="display:flex;flex-wrap:wrap;gap:6px">${wk.filter(w => w.active || sel.has(w.id)).map(w => `<button type="button" class="chip ${sel.has(w.id) ? 'on' : ''}" data-w="${w.id}">${esc(w.full_name)}</button>`).join('')}</div>`}
     <input id="e_q" type="number" inputmode="decimal" min="0" value="${s.done_quantity || ''}" placeholder="${t('p_qty')}">
-    <button type="button" class="chip ${done ? 'on' : ''}" id="e_d">${t('p_done')}</button>
-    ${isP ? `<small>${t('p_paper')}</small><select id="e_pi"><option value="">—</option>${pp.map(x => `<option value="${x.id}" ${oi.paper_item_id === x.id ? 'selected' : ''}>${esc(ppLabel(x))}</option>`).join('')}</select>
+    ${nOnly ? '<span id="e_d" hidden></span>' : `<button type="button" class="chip ${done ? 'on' : ''}" id="e_d">${t('p_done')}</button>`}
+    ${isP ? `<small ${nOnly && oi.paper_item_id ? 'hidden' : ''}>${t('p_paper')}</small><select id="e_pi" ${nOnly && oi.paper_item_id ? 'hidden' : ''}><option value="">—</option>${pp.map(x => `<option value="${x.id}" ${oi.paper_item_id === x.id ? 'selected' : ''}>${esc(ppLabel(x))}</option>`).join('')}</select>
     <input id="e_pps" type="number" inputmode="numeric" min="1" step="1" value="${oi.pieces_per_sheet || ''}" placeholder="${t('p_pps')}">
     <input id="e_wa" type="number" inputmode="numeric" min="0" step="1" placeholder="${t('p_waste')}">` : ''}
     <div class="err" id="e_e" role="alert"></div>
     <button class="btn" id="e_s">${t('o_save')}</button>
-    ${s.production_stages?.code === 'printing' ? `<button class="btn out" id="e_p">${t('p_poste')}</button>` : ''}
+    ${!nOnly && s.production_stages?.code === 'printing' ? `<button class="btn out" id="e_p">${t('p_poste')}</button>` : ''}
     <button class="btn out" id="e_c">${t('o_cancel')}</button></div>`;
     document.body.appendChild(o);
     const close = () => o.remove();
@@ -121,7 +128,7 @@ export async function render(m) {
       const btn = q('#e_s'); btn.disabled = true;
       try {
         const qn = Number(q('#e_q').value || 0), now = new Date().toISOString();
-        const status = done ? 'completed' : (qn > 0 || sel.size ? 'in_progress' : (s.status === 'completed' ? 'in_progress' : s.status));
+        const status = nOnly ? s.status : done ? 'completed' : (qn > 0 || sel.size ? 'in_progress' : (s.status === 'completed' ? 'in_progress' : s.status));
         let pick = null;
         if (isP) {
           pick = { item: q('#e_pi').value, pps: Math.floor(Number(q('#e_pps').value || 0)), waste: Math.floor(Number(q('#e_wa').value || 0)) };
