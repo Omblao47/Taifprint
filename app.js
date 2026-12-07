@@ -132,16 +132,25 @@ function shell() {
   tab();
 }
 
+let tabSeq = 0;
 async function tab() {
   const m = $('#main');
+  const my = ++tabSeq;
   m.innerHTML = `<div class="muted">${t('loading')}</div>`;
+  const timer = setTimeout(() => {
+    if (my === tabSeq && m.querySelector('.muted') && m.textContent.includes(t('loading'))) {
+      m.innerHTML = `<div class="err" style="direction:ltr;text-align:left">Timeout (12s) in: ${esc(S.tab)}<br>Supabase did not answer or a file is stuck. Send a screenshot of this to support.</div>`;
+    }
+  }, 12000);
   try {
     const mod = await import(`./${S.tab}.js?v=${Date.now()}`);
     await mod.render(m);
   } catch (e) {
     console.error(e);
     const missing = /dynamically imported|Failed to fetch|Importing a module/i.test(String(e.message));
-    m.innerHTML = `<div class="muted">${t(missing ? 'soon' : 'err')}</div>`;
+    m.innerHTML = `<div class="err" style="direction:ltr;text-align:left">${esc(S.tab)}: ${esc(e.message || e)}</div><div class="muted">${t(missing ? 'soon' : 'err')}</div>`;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
