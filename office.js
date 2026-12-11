@@ -1,8 +1,8 @@
 import { sb, S, t, $, esc, addText } from './core.js';
 import { loadCtx, prepItem, calcPieces, findPaperBySheet } from './autoprep.js';
 addText({
-ar:{f_none:'لا توجد طلبيات في المكتب',f_pending:'لم تبدأ',f_in_progress:'جارية',f_completed:'منتهية',f_feas:'قص الورق الكبير',f_info:'الورق',f_sw:'عرض الورقة الكبيرة (سم)',f_sl:'طول الورقة الكبيرة (سم)',f_pw:'عرض القطعة (سم)',f_pl:'طول القطعة (سم)',f_pps:'عدد القطع في الورقة الكبيرة',f_calc:'احسب تلقائياً',f_save:'حفظ',f_res:'القطع في الورقة',f_sheets:'أوراق لازمة',f_waste:'هدر',f_saved:'تم الحفظ',f_needall:'أدخل مقاس الورقة الكبيرة ومقاس القطعة',f_calcerr:'تعذّر الحساب',f_send:'إرسال إلى الإنتاج',f_force:'تأكيد الإرسال رغم ذلك',f_unfin:'مراحل لم تكتمل:',f_qty:'الكمية',f_settings:'إعدادات القص'},
-fr:{f_none:'Aucune commande au bureau',f_pending:'Non commencée',f_in_progress:'En cours',f_completed:'Terminée',f_feas:'Coupe du grand papier',f_info:'Papier',f_sw:'Largeur grande feuille (cm)',f_sl:'Longueur grande feuille (cm)',f_pw:'Largeur pièce (cm)',f_pl:'Longueur pièce (cm)',f_pps:'Pièces par grande feuille',f_calc:'Calculer',f_save:'Enregistrer',f_res:'Pièces par feuille',f_sheets:'Feuilles nécessaires',f_waste:'Chute',f_saved:'Enregistré',f_needall:'Saisissez la grande feuille et la pièce',f_calcerr:'Calcul impossible',f_send:'Envoyer en production',f_force:'Envoyer quand même',f_unfin:'Étapes non terminées :',f_qty:'Quantité',f_settings:'Réglages de coupe'}});
+ar:{f_none:'لا توجد طلبيات في المكتب',f_pending:'لم تبدأ',f_in_progress:'جارية',f_completed:'منتهية',f_feas:'قص الورق الكبير',f_info:'الورق',f_sw:'عرض الورقة الكبيرة (سم)',f_sl:'طول الورقة الكبيرة (سم)',f_pw:'عرض القطعة (سم)',f_pl:'طول القطعة (سم)',f_pps:'عدد القطع في الورقة الكبيرة',f_calc:'احسب تلقائياً',f_save:'حفظ',f_res:'القطع في الورقة',f_sheets:'أوراق لازمة',f_waste:'هدر',f_saved:'تم الحفظ',f_needall:'أدخل مقاس الورقة الكبيرة ومقاس القطعة',f_calcerr:'تعذّر الحساب',f_send:'إرسال إلى الإنتاج',f_force:'تأكيد الإرسال رغم ذلك',f_unfin:'مراحل لم تكتمل:',f_qty:'الكمية',f_settings:'إعدادات القص',f_report:'دراسة الجدوى — إرسال واتساب'},
+fr:{f_none:'Aucune commande au bureau',f_pending:'Non commencée',f_in_progress:'En cours',f_completed:'Terminée',f_feas:'Coupe du grand papier',f_info:'Papier',f_sw:'Largeur grande feuille (cm)',f_sl:'Longueur grande feuille (cm)',f_pw:'Largeur pièce (cm)',f_pl:'Longueur pièce (cm)',f_pps:'Pièces par grande feuille',f_calc:'Calculer',f_save:'Enregistrer',f_res:'Pièces par feuille',f_sheets:'Feuilles nécessaires',f_waste:'Chute',f_saved:'Enregistré',f_needall:'Saisissez la grande feuille et la pièce',f_calcerr:'Calcul impossible',f_send:'Envoyer en production',f_force:'Envoyer quand même',f_unfin:'Étapes non terminées :',f_qty:'Quantité',f_settings:'Réglages de coupe',f_report:'Étude de faisabilité — WhatsApp'}});
 
 const OFFICE = ['feasibility', 'design', 'montage', 'client_approval'];
 const open = new Set(), forced = new Set();
@@ -47,7 +47,7 @@ export async function render(m) {
       <div class="row" style="border:0;padding:0"><b>${esc(mine.map(i => i.product_name).join(' + '))}</b><span class="badge">${esc(o.due_date || '—')}</span></div>
       <small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cName[o.customer_id] || '')}</small></summary>
       ${mine.map(itemBlock).join('')}
-      <div class="f"><div class="err" data-oe role="alert"></div><button class="btn" data-send="${o.id}">${t('f_send')}</button></div></details>`;
+      <div class="f"><div class="err" data-oe role="alert"></div>${S.profile.role === 'manager' ? `<button class="btn out" data-rpt="${o.id}" style="min-height:52px">📊 ${t('f_report')}</button>` : ''}<button class="btn" data-send="${o.id}">${t('f_send')}</button></div></details>`;
   };
   m.innerHTML = `${S.profile.role === 'manager' ? `<button class="btn out" id="cs">${t('f_settings')}</button>` : ''}${orders.length ? orders.map(orderCard).join('') : `<div class="muted">${t('f_none')}</div>`}`;
   if ($('#cs')) $('#cs').onclick = async () => { const mod = await import(`./cutsettings.js?v=${Date.now()}`); await mod.render(m, () => render(m)); };
@@ -84,6 +84,16 @@ export async function render(m) {
     const { error } = await sb.from('order_items').update(upd).eq('id', b.dataset.fs);
     e.textContent = error ? t('err') + ': ' + error.message : t('f_saved');
     if (!error) Object.assign(i, upd);
+  }));
+  m.querySelectorAll('[data-rpt]').forEach(b => (b.onclick = async () => {
+    const o = orders.find(x => x.id === b.dataset.rpt), d = b.closest('details');
+    const mine = its.filter(i => i.order_id === o.id).sort((a, c) => a.line_no - c.line_no).map(i => {
+      const c = d.querySelector(`[data-item="${i.id}"]`), r = { ...i };
+      if (c) { const g = k => (c.querySelector(`[data-k=${k}]`).value === '' ? null : Number(c.querySelector(`[data-k=${k}]`).value)); r.sheet_w_cm = g('sw'); r.sheet_l_cm = g('sl'); r.piece_w_cm = g('pw'); r.piece_l_cm = g('pl'); r.pieces_per_sheet = g('pps'); }
+      return r;
+    });
+    const mod = await import(`./feasreport.js?v=${Date.now()}`);
+    mod.reportDialog(o, mine, cName[o.customer_id] || '');
   }));
   m.querySelectorAll('[data-send]').forEach(b => (b.onclick = async () => {
     const d = b.closest('details'), e = d.querySelector('[data-oe]'), id = b.dataset.send;
