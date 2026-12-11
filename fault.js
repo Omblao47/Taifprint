@@ -5,7 +5,7 @@ addText({
 ar:{f_btn:'عطل ماكينة',f_title:'الإبلاغ عن عطل ماكينة',f_mc:'الماكينة',f_note:'اكتب وصف العطل (اختياري)',f_urgent:'🚨 عاجل جداً',f_rec:'🎙 تسجيل صوتي',f_stop:'⏹ إيقاف التسجيل',f_again:'إعادة التسجيل',f_send:'إرسال عبر واتساب',f_close:'إغلاق',f_head:'🔧 عطل ماكينة',f_by:'المُبلِغ',f_time:'الوقت',f_nomic:'تعذر استعمال الميكروفون. اسمح للمتصفح باستعماله أو اكتب الملاحظة.',f_pick:'اختر الماكينة',f_empty:'اكتب ملاحظة أو سجّل صوتاً',f_saved:'تعذّر مشاركة الملف الصوتي تلقائياً، تم تنزيله على هاتفك: أرفقه في واتساب.'},
 fr:{f_btn:'Panne machine',f_title:'Signaler une panne',f_mc:'Machine',f_note:'Décrivez la panne (facultatif)',f_urgent:'🚨 Très urgent',f_rec:'🎙 Enregistrer',f_stop:'⏹ Arrêter',f_again:'Refaire',f_send:'Envoyer via WhatsApp',f_close:'Fermer',f_head:'🔧 Panne machine',f_by:'Signalé par',f_time:'Heure',f_nomic:'Microphone indisponible. Autorisez-le ou écrivez la note.',f_pick:'Choisissez la machine',f_empty:'Écrivez une note ou enregistrez un message vocal',f_saved:'Partage du fichier audio impossible, il a été téléchargé : joignez-le dans WhatsApp.'}});
 
-const pickType = () => ['audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/webm'].find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x)) || '';
+const pickType = () => ['audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x)) || '';
 
 export async function faultDialog() {
   const r = await sb.from('machines').select('id,name,active').order('code');
@@ -52,15 +52,17 @@ export async function faultDialog() {
     if (!note && !blob) return err(t('f_empty'));
     const m = mc.find(x => x.id === mcId);
     const text = [`${urgent ? '🚨 ' : ''}${t('f_head')}`, `${t('f_mc')}: ${m ? m.name : ''}`, note && note, `${t('f_by')}: ${S.profile.full_name || ''}`, `${t('f_time')}: ${new Date().toLocaleString('fr-FR')}`].filter(Boolean).join('\n');
-    try {
-      if (blob) {
-        const ext = (blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm');
-        const file = new File([blob], `panne-${Date.now()}.${ext}`, { type: blob.type });
+    const download = file => { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); };
+    if (blob) {
+      const base = (blob.type || 'audio/webm').split(';')[0];
+      const ext = base.includes('mp4') ? 'm4a' : base.includes('ogg') ? 'ogg' : 'webm';
+      const file = new File([blob], `panne-${Date.now()}.${ext}`, { type: base.includes('mp4') ? 'audio/x-m4a' : base });
+      try {
         if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
-        err(t('f_saved'));
-      }
-      window.open(waLink(text), '_blank');
-    } catch (e) { if (e && e.name !== 'AbortError') { console.warn(e); err(String(e.message || e)); } }
+      } catch (e) { if (e && e.name === 'AbortError') return; console.warn('share failed', e); }
+      download(file);
+      err(t('f_saved'));
+    }
+    window.open(waLink(text), '_blank');
   };
 }
