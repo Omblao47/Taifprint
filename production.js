@@ -83,6 +83,7 @@ export async function render(m) {
     else if (rest.length && rest.every(done)) upd = { status: 'ready' };
     else if (all.some(x => x.status !== 'pending')) upd = { status: 'production' };
     if (upd) await sb.from('orders').update(upd).eq('id', orderId);
+    return Boolean(upd && upd.status === 'ready' && or.find(x => x.id === orderId)?.status !== 'ready');
   }
 
   const ppLabel = i => `${S.lang === 'ar' ? i.name_ar : i.name_fr} · ${i.gsm} g · ${Number(i.width_cm)}×${Number(i.length_cm)} (${i.sheets_on_hand})`;
@@ -170,9 +171,10 @@ export async function render(m) {
         if (upd.done_quantity !== Number(s.done_quantity || 0)) ev.push({ event_type: 'quantity', quantity: upd.done_quantity });
         if (ev.length) await sb.from('stage_events').insert(ev.map(e => ({ branch_id: bid, item_stage_id: s.id, ...e })));
         if (sel.size && !nOnly) { try { localStorage.setItem(lwKey, JSON.stringify([...sel])); } catch (e) {} }
-        await syncOrder(ordOf[s.order_item_id]);
+        const becameReady = await syncOrder(ordOf[s.order_item_id]);
         openSet.add(ordOf[s.order_item_id]); close();
         if (note && note.red) await showAlert(note.text);
+        if (becameReady && S.profile.role === 'manager') { try { const sh = await import('./share.js?v=' + Date.now()); await sh.shareDialog(ordOf[s.order_item_id], 'ready'); } catch (e) { console.warn(e); } }
         render(m);
       } catch (e) { console.error(e); err(t('err') + ': ' + (e.message || e)); btn.disabled = false; }
     };
