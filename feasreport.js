@@ -3,8 +3,8 @@ import { S, t, esc, addText } from './core.js';
 import { waLink } from './share.js';
 import { checkFeasibility } from './feasibility.js';
 addText({
-ar:{rp2_title:'دراسة الجدوى',rp2_no:'رقم الطلبية',rp2_cus:'الزبون',rp2_due:'التسليم',rp2_qty:'الكمية',rp2_sheet:'الورقة الكبيرة',rp2_pps:'القطع في الورقة',rp2_sheets:'أوراق لازمة',rp2_have:'المتوفر',rp2_left:'يتبقى',rp2_notes:'ملاحظات',rp2_ok:'✔ المخزون كافٍ',rp2_short:'⚠ المخزون ناقص — ينقص',rp2_low:'⚠ سينخفض المخزون دون الحد الأدنى',rp2_nop:'⚠ الورق غير موجود في المخزون',rp2_big:'⚠ القطعة أكبر من الورقة',rp2_unk:'يلزم إكمال المقاسات',rp2_sh:'ورقة',rp2_img:'① إرسال الصورة مع الملخص',rp2_txt:'② إرسال الملخص (نص) فقط',rp2_close:'إغلاق',rp2_dl:'تعذّر مشاركة الصورة تلقائياً، تم تنزيلها: أرفقها في واتساب.',rp2_load:'جارٍ إعداد التقرير…',rp2_head:'دراسة الجدوى'},
-fr:{rp2_title:'Étude de faisabilité',rp2_no:'N° commande',rp2_cus:'Client',rp2_due:'Livraison',rp2_qty:'Quantité',rp2_sheet:'Grande feuille',rp2_pps:'Pièces/feuille',rp2_sheets:'Feuilles nécessaires',rp2_have:'Disponible',rp2_left:'Reste',rp2_notes:'Remarques',rp2_ok:'✔ Stock suffisant',rp2_short:'⚠ Stock insuffisant — manque',rp2_low:'⚠ Le stock passera sous le minimum',rp2_nop:'⚠ Papier absent du stock',rp2_big:'⚠ Pièce plus grande que la feuille',rp2_unk:'Formats à compléter',rp2_sh:'feuilles',rp2_img:'① Envoyer l’image + résumé',rp2_txt:'② Envoyer le résumé (texte)',rp2_close:'Fermer',rp2_dl:'Partage de l’image impossible, elle a été téléchargée : joignez-la dans WhatsApp.',rp2_load:'Préparation du rapport…',rp2_head:'Étude de faisabilité'}});
+ar:{rp2_title:'دراسة الجدوى',rp2_no:'رقم الطلبية',rp2_cus:'الزبون',rp2_due:'التسليم',rp2_qty:'كمية السحب (التيراج)',rp2_paper:'نوع الورق',rp2_devis:'📝 المطلوب: إعداد الدوفي (Devis)',rp2_att:'📎 صورة الطراسي (Illustrator)',rp2_note:'ملاحظة للدوفي (نوع الكوشي، تفاصيل…)',rp2_layout:'الطراسي مرفق في الصور',rp2_sheet:'الورقة الكبيرة',rp2_pps:'القطع في الورقة',rp2_sheets:'أوراق لازمة',rp2_have:'المتوفر',rp2_left:'يتبقى',rp2_notes:'ملاحظات',rp2_ok:'✔ المخزون كافٍ',rp2_short:'⚠ المخزون ناقص — ينقص',rp2_low:'⚠ سينخفض المخزون دون الحد الأدنى',rp2_nop:'⚠ الورق غير موجود في المخزون',rp2_big:'⚠ القطعة أكبر من الورقة',rp2_unk:'يلزم إكمال المقاسات',rp2_sh:'ورقة',rp2_img:'① إرسال الصورة مع الملخص',rp2_txt:'② إرسال الملخص (نص) فقط',rp2_close:'إغلاق',rp2_dl:'تعذّر مشاركة الصورة تلقائياً، تم تنزيلها: أرفقها في واتساب.',rp2_load:'جارٍ إعداد التقرير…',rp2_head:'دراسة الجدوى'},
+fr:{rp2_title:'Étude de faisabilité',rp2_no:'N° commande',rp2_cus:'Client',rp2_due:'Livraison',rp2_qty:'Quantité tirage',rp2_paper:'Papier',rp2_devis:'📝 À faire : le devis',rp2_att:'📎 Image du tracé (Illustrator)',rp2_note:'Remarque pour le devis (type de couché, détails…)',rp2_layout:'Tracé en pièce jointe',rp2_sheet:'Grande feuille',rp2_pps:'Pièces/feuille',rp2_sheets:'Feuilles nécessaires',rp2_have:'Disponible',rp2_left:'Reste',rp2_notes:'Remarques',rp2_ok:'✔ Stock suffisant',rp2_short:'⚠ Stock insuffisant — manque',rp2_low:'⚠ Le stock passera sous le minimum',rp2_nop:'⚠ Papier absent du stock',rp2_big:'⚠ Pièce plus grande que la feuille',rp2_unk:'Formats à compléter',rp2_sh:'feuilles',rp2_img:'① Envoyer l’image + résumé',rp2_txt:'② Envoyer le résumé (texte)',rp2_close:'Fermer',rp2_dl:'Partage de l’image impossible, elle a été téléchargée : joignez-la dans WhatsApp.',rp2_load:'Préparation du rapport…',rp2_head:'Étude de faisabilité'}});
 
 const fmt = n => Number(n).toLocaleString('fr-FR');
 const n0 = v => (v == null || v === '' ? 0 : Number(v));
@@ -22,7 +22,7 @@ export function buildRows(order, items, fz, cname) {
     else if (r.status === 'nopaper') { status = t('rp2_nop'); color = '#C62828'; }
     else if (r.status === 'toobig') { status = t('rp2_big'); color = '#C62828'; }
     else { status = t('rp2_unk'); color = '#555'; }
-    const spec = [i.paper, i.grammage && i.grammage + ' g', i.size].filter(Boolean).join(' · ');
+    const spec = [i.paper && `${t('rp2_paper')}: ${i.paper}`, i.grammage && i.grammage + ' g', i.size].filter(Boolean).join(' · ');
     const cut = [sw && sl ? `${t('rp2_sheet')}: ${sw}×${sl}` : '', pps ? `${t('rp2_pps')}: ${pps}` : '', sheets ? `${t('rp2_sheets')}: ${fmt(sheets)}` : ''].filter(Boolean).join('  ·  ');
     const stock = r.label ? `${t('rp2_have')}: ${fmt(r.have)}  ·  ${t('rp2_left')}: ${fmt(r.left)}` : '';
     return { title: `${i.product_name} — ${t('rp2_qty')}: ${fmt(i.quantity)}`, spec, cut, stock, status, color, notes: i.finishing_notes || '' };
@@ -30,7 +30,7 @@ export function buildRows(order, items, fz, cname) {
 }
 
 export function buildText(order, cname, rows) {
-  const L = ['*TAIF PRINT*', `📊 ${t('rp2_head')}`, `${t('rp2_no')}: ${order.order_number}`];
+  const L = ['*TAIF PRINT*', `📊 ${t('rp2_head')}`, t('rp2_devis'), `${t('rp2_no')}: ${order.order_number}`];
   if (cname) L.push(`${t('rp2_cus')}: ${cname}`);
   if (order.due_date) L.push(`${t('rp2_due')}: ${String(order.due_date).slice(0, 10)}`);
   rows.forEach(r => { L.push('', `• ${r.title}`); [r.spec, r.cut, r.stock, r.status, r.notes && `${t('rp2_notes')}: ${r.notes}`].filter(Boolean).forEach(x => L.push(`  ${x}`)); });
@@ -96,16 +96,28 @@ export async function reportDialog(order, items, cname) {
     const png = await drawImage(order, cname, rows);
     const url = URL.createObjectURL(png);
     box.innerHTML = `<b style="font-size:18px">📊 ${t('rp2_title')}</b><img src="${url}" alt="" style="width:100%;border-radius:12px;border:1px solid var(--line)">
+      <label class="btn out" for="rp_f" style="min-height:52px;display:flex;align-items:center;justify-content:center;cursor:pointer">${t('rp2_att')}</label><input id="rp_f" type="file" accept="image/*" multiple hidden>
+      <div id="rp_p" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+      <input id="rp_n" placeholder="${t('rp2_note')}" style="font-size:16px">
       <textarea id="rp_t" rows="6" style="width:100%;font-size:16px">${esc(text)}</textarea><div class="err" id="rp_e" role="alert"></div>
       <div style="position:sticky;bottom:0;background:#fff;padding:8px 0;display:flex;flex-direction:column;gap:8px">
       <button class="btn" id="rp_i" style="min-height:56px;font-size:17px">${t('rp2_img')}</button><button class="btn out" id="rp_x" style="min-height:52px;font-size:16px">${t('rp2_txt')}</button><button class="btn out" id="rp_c" style="min-height:48px">${t('rp2_close')}</button></div>`;
-    const cur = () => box.querySelector('#rp_t').value;
+    let layout = [];
+    box.querySelector('#rp_f').onchange = e => {
+      layout = [...e.target.files];
+      box.querySelector('#rp_p').innerHTML = layout.map(f => `<img src="${URL.createObjectURL(f)}" alt="" style="height:72px;border-radius:8px;border:1px solid var(--line)">`).join('');
+    };
+    const cur = () => {
+      const nt = box.querySelector('#rp_n').value.trim();
+      return box.querySelector('#rp_t').value + (nt ? `\n${t('rp2_notes')}: ${nt}` : '') + (layout.length ? `\n${t('rp2_layout')}` : '');
+    };
     box.querySelector('#rp_c').onclick = close;
     box.querySelector('#rp_x').onclick = () => window.open(waLink(cur()), '_blank');
     box.querySelector('#rp_i').onclick = async () => {
       const file = new File([png], `etude-${order.order_number}.png`, { type: 'image/png' });
+      const files = [...layout, file];
       try {
-        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: cur() }); return; }
+        if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, text: cur() }); return; }
       } catch (e) { if (e && e.name === 'AbortError') return; console.warn('share', e); }
       const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
       box.querySelector('#rp_e').textContent = t('rp2_dl');
