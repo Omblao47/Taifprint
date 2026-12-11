@@ -1,8 +1,8 @@
 import { sb, S, t, $, esc, addText } from './core.js';
 import { askPending } from './jobtype.js';
 addText({
-ar:{o_orders:'الطلبات',o_customers:'الزبائن',o_archive:'الأرشيف',o_edit:'تعديل',o_search:'ابحث بالاسم أو الرقم أو الهاتف',o_new:'طلبية جديدة',o_newc:'زبون جديد',o_name:'الاسم',o_phone:'الهاتف',o_addr:'العنوان',o_ind:'فرد',o_co:'شركة',o_save:'حفظ',o_cancel:'إلغاء',o_deposit:'العربون',o_rest:'المتبقي',o_noc:'لا يوجد زبائن بعد',o_due:'التسليم',o_cur:'د.ج',o_req:'الاسم مطلوب',a_all:'الكل',a_perm:'دائم',a_temp:'مؤقت',a_unset:'غير محدد',a_reorder:'إعادة الطلب',a_date:'تاريخ التسليم الجديد',a_done:'تم إنشاء الطلبية',a_none:'الأرشيف فارغ',a_hist:'طلبيات الزبون',a_ok:'تأكيد',a_del:'حذف',a_delq:'حذف هذه الطلبية نهائياً مع كل ما يخصها؟',a_yes:'نعم، احذف'},
-fr:{o_orders:'Commandes',o_customers:'Clients',o_archive:'Archive',o_edit:'Modifier',o_search:'Rechercher par nom, numéro ou téléphone',o_new:'Nouvelle commande',o_newc:'Nouveau client',o_name:'Nom',o_phone:'Téléphone',o_addr:'Adresse',o_ind:'Particulier',o_co:'Entreprise',o_save:'Enregistrer',o_cancel:'Annuler',o_deposit:'Acompte',o_rest:'Reste',o_noc:'Aucun client',o_due:'Livraison',o_cur:'DA',o_req:'Le nom est requis',a_all:'Tout',a_perm:'Permanent',a_temp:'Temporaire',a_unset:'Non défini',a_reorder:'Recommander',a_date:'Nouvelle date de livraison',a_done:'Commande créée',a_none:'Archive vide',a_hist:'Commandes du client',a_ok:'Confirmer',a_del:'Supprimer',a_delq:'Supprimer définitivement cette commande et tout ce qui la concerne ?',a_yes:'Oui, supprimer'}});
+ar:{o_orders:'الطلبات',o_share:'مشاركة واتساب',o_customers:'الزبائن',o_archive:'الأرشيف',o_edit:'تعديل',o_search:'ابحث بالاسم أو الرقم أو الهاتف',o_new:'طلبية جديدة',o_newc:'زبون جديد',o_name:'الاسم',o_phone:'الهاتف',o_addr:'العنوان',o_ind:'فرد',o_co:'شركة',o_save:'حفظ',o_cancel:'إلغاء',o_deposit:'العربون',o_rest:'المتبقي',o_noc:'لا يوجد زبائن بعد',o_due:'التسليم',o_cur:'د.ج',o_req:'الاسم مطلوب',a_all:'الكل',a_perm:'دائم',a_temp:'مؤقت',a_unset:'غير محدد',a_reorder:'تكرار العملية',a_date:'تاريخ التسليم الجديد',a_done:'تم إنشاء الطلبية',a_none:'الأرشيف فارغ',a_hist:'طلبيات الزبون',a_ok:'تأكيد',a_del:'حذف',a_delq:'حذف هذه الطلبية نهائياً مع كل ما يخصها؟',a_yes:'نعم، احذف'},
+fr:{o_orders:'Commandes',o_share:'Partager WhatsApp',o_customers:'Clients',o_archive:'Archive',o_edit:'Modifier',o_search:'Rechercher par nom, numéro ou téléphone',o_new:'Nouvelle commande',o_newc:'Nouveau client',o_name:'Nom',o_phone:'Téléphone',o_addr:'Adresse',o_ind:'Particulier',o_co:'Entreprise',o_save:'Enregistrer',o_cancel:'Annuler',o_deposit:'Acompte',o_rest:'Reste',o_noc:'Aucun client',o_due:'Livraison',o_cur:'DA',o_req:'Le nom est requis',a_all:'Tout',a_perm:'Permanent',a_temp:'Temporaire',a_unset:'Non défini',a_reorder:'Répéter la commande',a_date:'Nouvelle date de livraison',a_done:'Commande créée',a_none:'Archive vide',a_hist:'Commandes du client',a_ok:'Confirmer',a_del:'Supprimer',a_delq:'Supprimer définitivement cette commande et tout ce qui la concerne ?',a_yes:'Oui, supprimer'}});
 
 let tab = 'orders', q = '', msg = '';
 const money = n => Number(n || 0).toLocaleString('fr-FR');
@@ -30,6 +30,8 @@ export async function render(m) {
     return `<div class="card"><div class="row"><b>${esc(title(o))}</b><span class="badge ${late ? 'late' : ''}">${esc(t('st')[o.status] || o.status)}</span></div>
     ${hide ? '' : `<div><small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cus[o.customer_id]?.name || '')}</small></div>`}
     <small>${t('o_due')}: ${esc(o.due_date || '—')}${hide ? '' : ` · ${t('o_deposit')}: ${money(o.deposit_amount)} · ${t('o_rest')}: ${money(o.total_amount - o.deposit_amount)} ${t('o_cur')}`}</small>
+    ${can ? `<button class="btn out" data-rep="${o.id}" style="min-height:48px">${t('a_reorder')}</button>` : ''}
+    ${mgr ? `<button class="btn out" data-share="${o.id}" data-st="${o.status}" style="min-height:48px">💬 ${t('o_share')}</button>` : ''}
     ${mgr ? `<button class="btn out" data-del="${o.id}" style="min-height:40px">${t('a_del')}</button>` : ''}</div>`;
   };
   const list = () => {
@@ -54,6 +56,15 @@ export async function render(m) {
   const wire = () => {
     document.querySelectorAll('[data-act]').forEach(b => (b.onclick = () => (b.dataset.act === 'neworder' ? newOrder() : custForm())));
     document.querySelectorAll('[data-edit]').forEach(b => (b.onclick = () => editOrder(b.dataset.edit)));
+    document.querySelectorAll('[data-rep]').forEach(b => (b.onclick = async () => {
+      const x = orders.find(z => z.id === b.dataset.rep);
+      const mod = await import(`./reorder.js?v=${Date.now()}`);
+      mod.repeatDialog(x, title(x), mm => { msg = mm; render(m); });
+    }));
+    document.querySelectorAll('[data-share]').forEach(b => (b.onclick = async () => {
+      const mod = await import(`./share.js?v=${Date.now()}`);
+      mod.shareDialog(b.dataset.share, b.dataset.st === 'ready' ? 'ready' : 'new');
+    }));
     document.querySelectorAll('[data-del]').forEach(b => (b.onclick = () => del(orders.find(x => x.id === b.dataset.del))));
   };
   const draw = () => {
