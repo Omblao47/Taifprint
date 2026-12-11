@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>TAIF PRINT ERP</title>
+<title>taif pro47</title>
 <meta name="theme-color" content="#EEF1F6">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="taif pro47">
 <link rel="icon" type="image/png" href="logo.png?v=5">
 <link rel="apple-touch-icon" href="logo.png?v=5">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cairo:wght@600;700&display=swap">
@@ -103,6 +107,7 @@ input[type="file"]::file-selector-button{font-family:inherit;font-size:14px;font
 </head>
 <body>
 <div id="app"></div>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 <script type="module">
 const getManagerCaption = () => {
   const lang = (document.documentElement.lang || localStorage.getItem('lang') || 'ar').toLowerCase();
@@ -162,4 +167,4 @@ window.addEventListener('storage', updateHeader);
 import('./app.js?v=' + Date.now()).catch(err => showFatal('Module Load Error', err));
 </script>
 </body>
-  </html>
+</html>
