@@ -1,15 +1,15 @@
 // تقرير دراسة الجدوى (صورة + نص) لإرساله عبر واتساب
-import { S, t, esc, addText } from './core.js';
+import { sb, S, t, esc, addText } from './core.js';
 import { waLink } from './share.js';
 import { checkFeasibility } from './feasibility.js';
 addText({
-ar:{rp2_title:'دراسة الجدوى',rp2_no:'رقم الطلبية',rp2_cus:'الزبون',rp2_due:'التسليم',rp2_qty:'كمية السحب (التيراج)',rp2_paper:'نوع الورق',rp2_devis:'📝 المطلوب: إعداد الدوفي (Devis)',rp2_att:'📎 صورة الطراسي (Illustrator)',rp2_note:'ملاحظة للدوفي (نوع الكوشي، تفاصيل…)',rp2_layout:'الطراسي مرفق في الصور',rp2_sheet:'الورقة الكبيرة',rp2_pps:'القطع في الورقة',rp2_sheets:'أوراق لازمة',rp2_have:'المتوفر',rp2_left:'يتبقى',rp2_notes:'ملاحظات',rp2_ok:'✔ المخزون كافٍ',rp2_short:'⚠ المخزون ناقص — ينقص',rp2_low:'⚠ سينخفض المخزون دون الحد الأدنى',rp2_nop:'⚠ الورق غير موجود في المخزون',rp2_big:'⚠ القطعة أكبر من الورقة',rp2_unk:'يلزم إكمال المقاسات',rp2_sh:'ورقة',rp2_img:'① إرسال صورة الطراسي مع التفاصيل',rp2_txt:'② إرسال التفاصيل (نص) فقط',rp2_pick:'اختر صورة الطراسي أولاً (📎)',rp2_close:'إغلاق',rp2_dl:'تعذّر مشاركة الصورة تلقائياً. افتح واتساب وأرفقها بنفسك.',rp2_load:'جارٍ إعداد التقرير…',rp2_head:'دراسة الجدوى'},
-fr:{rp2_title:'Étude de faisabilité',rp2_no:'N° commande',rp2_cus:'Client',rp2_due:'Livraison',rp2_qty:'Quantité tirage',rp2_paper:'Papier',rp2_devis:'📝 À faire : le devis',rp2_att:'📎 Image du tracé (Illustrator)',rp2_note:'Remarque pour le devis (type de couché, détails…)',rp2_layout:'Tracé en pièce jointe',rp2_sheet:'Grande feuille',rp2_pps:'Pièces/feuille',rp2_sheets:'Feuilles nécessaires',rp2_have:'Disponible',rp2_left:'Reste',rp2_notes:'Remarques',rp2_ok:'✔ Stock suffisant',rp2_short:'⚠ Stock insuffisant — manque',rp2_low:'⚠ Le stock passera sous le minimum',rp2_nop:'⚠ Papier absent du stock',rp2_big:'⚠ Pièce plus grande que la feuille',rp2_unk:'Formats à compléter',rp2_sh:'feuilles',rp2_img:'① Envoyer le tracé + détails',rp2_txt:'② Envoyer les détails (texte)',rp2_pick:'Choisissez d’abord l’image du tracé (📎)',rp2_close:'Fermer',rp2_dl:'Partage de l’image impossible, elle a été téléchargée : joignez-la dans WhatsApp.',rp2_load:'Préparation du rapport…',rp2_head:'Étude de faisabilité'}});
+ar:{rp2_title:'دراسة الجدوى',rp2_no:'رقم الطلبية',rp2_cus:'الزبون',rp2_due:'التسليم',rp2_qty:'كمية السحب (التيراج)',rp2_paper:'نوع الورق',rp2_type:'نوع الطباعة',rp2_lam:'البيريكيلاج',rp2_fin:'التشطيب',rp2_cut:'القص',rp2_cutok:'ممكن ✔',rp2_cutno:'غير ممكن ✘ (القطعة أكبر من الورقة)',rp2_cutunk:'غير محدد — أكمل المقاسات',rp2_devis:'📝 المطلوب: إعداد الدوفي (Devis)',rp2_att:'📎 صورة الطراسي (Illustrator)',rp2_note:'ملاحظة للدوفي (نوع الكوشي، تفاصيل…)',rp2_layout:'الطراسي مرفق في الصور',rp2_sheet:'الورقة الكبيرة',rp2_pps:'القطع في الورقة',rp2_sheets:'أوراق لازمة',rp2_have:'المتوفر',rp2_left:'يتبقى',rp2_notes:'ملاحظات',rp2_ok:'✔ المخزون كافٍ',rp2_short:'⚠ المخزون ناقص — ينقص',rp2_low:'⚠ سينخفض المخزون دون الحد الأدنى',rp2_nop:'⚠ الورق غير موجود في المخزون',rp2_big:'⚠ القطعة أكبر من الورقة',rp2_unk:'يلزم إكمال المقاسات',rp2_sh:'ورقة',rp2_img:'① إرسال صورة الطراسي مع التفاصيل',rp2_txt:'② إرسال التفاصيل (نص) فقط',rp2_pick:'اختر صورة الطراسي أولاً (📎)',rp2_close:'إغلاق',rp2_dl:'تعذّر مشاركة الصورة تلقائياً. افتح واتساب وأرفقها بنفسك.',rp2_load:'جارٍ إعداد التقرير…',rp2_head:'دراسة الجدوى'},
+fr:{rp2_title:'Étude de faisabilité',rp2_no:'N° commande',rp2_cus:'Client',rp2_due:'Livraison',rp2_qty:'Quantité tirage',rp2_paper:'Papier',rp2_type:'Type d’impression',rp2_lam:'Pelliculage',rp2_fin:'Finition',rp2_cut:'Découpe',rp2_cutok:'possible ✔',rp2_cutno:'impossible ✘ (pièce plus grande que la feuille)',rp2_cutunk:'indéterminé — complétez les formats',rp2_devis:'📝 À faire : le devis',rp2_att:'📎 Image du tracé (Illustrator)',rp2_note:'Remarque pour le devis (type de couché, détails…)',rp2_layout:'Tracé en pièce jointe',rp2_sheet:'Grande feuille',rp2_pps:'Pièces/feuille',rp2_sheets:'Feuilles nécessaires',rp2_have:'Disponible',rp2_left:'Reste',rp2_notes:'Remarques',rp2_ok:'✔ Stock suffisant',rp2_short:'⚠ Stock insuffisant — manque',rp2_low:'⚠ Le stock passera sous le minimum',rp2_nop:'⚠ Papier absent du stock',rp2_big:'⚠ Pièce plus grande que la feuille',rp2_unk:'Formats à compléter',rp2_sh:'feuilles',rp2_img:'① Envoyer le tracé + détails',rp2_txt:'② Envoyer les détails (texte)',rp2_pick:'Choisissez d’abord l’image du tracé (📎)',rp2_close:'Fermer',rp2_dl:'Partage de l’image impossible, elle a été téléchargée : joignez-la dans WhatsApp.',rp2_load:'Préparation du rapport…',rp2_head:'Étude de faisabilité'}});
 
 const fmt = n => Number(n).toLocaleString('fr-FR');
 const n0 = v => (v == null || v === '' ? 0 : Number(v));
 
-export function buildRows(order, items, fz, cname) {
+export function buildRows(order, items, fz, cname, extra = {}) {
   return items.map((i, k) => {
     const r = fz[k] || {};
     const pps = n0(i.pieces_per_sheet) || n0(r.pps) || 0;
@@ -25,7 +25,12 @@ export function buildRows(order, items, fz, cname) {
     const spec = [i.paper && `${t('rp2_paper')}: ${i.paper}`, i.grammage && i.grammage + ' g', i.size].filter(Boolean).join(' · ');
     const cut = [sw && sl ? `${t('rp2_sheet')}: ${sw}×${sl}` : '', pps ? `${t('rp2_pps')}: ${pps}` : '', sheets ? `${t('rp2_sheets')}: ${fmt(sheets)}` : ''].filter(Boolean).join('  ·  ');
     const stock = r.label ? `${t('rp2_have')}: ${fmt(r.have)}  ·  ${t('rp2_left')}: ${fmt(r.left)}` : '';
-    return { title: `${i.product_name} — ${t('rp2_qty')}: ${fmt(i.quantity)}`, spec, cut, stock, status, color, notes: i.finishing_notes || '' };
+    const fins = (extra.fin && extra.fin[i.id]) || [];
+    const lam = fins.filter(f => f.group === 'lamination').map(f => f.name).join(' · '), oth = fins.filter(f => f.group !== 'lamination').map(f => f.name).join(' · ');
+    const ptn = [extra.pt && extra.pt[i.print_type_id], i.colors].filter(Boolean).join(' · ');
+    const canCut = r.status === 'toobig' ? false : (pps > 0 ? true : null);
+    const lines = [ptn && `${t('rp2_type')}: ${ptn}`, lam && `${t('rp2_lam')}: ${lam}`, oth && `${t('rp2_fin')}: ${oth}`, `${t('rp2_cut')}: ${canCut === true ? t('rp2_cutok') : canCut === false ? t('rp2_cutno') : t('rp2_cutunk')}`].filter(Boolean);
+    return { title: `${i.product_name} — ${t('rp2_qty')}: ${fmt(i.quantity)}`, spec, extra: lines, cut, stock, status, color, notes: i.finishing_notes || '' };
   });
 }
 
@@ -33,7 +38,7 @@ export function buildText(order, cname, rows) {
   const L = ['*TAIF PRINT*', `📊 ${t('rp2_head')}`, t('rp2_devis'), `${t('rp2_no')}: ${order.order_number}`];
   if (cname) L.push(`${t('rp2_cus')}: ${cname}`);
   if (order.due_date) L.push(`${t('rp2_due')}: ${String(order.due_date).slice(0, 10)}`);
-  rows.forEach(r => { L.push('', `• ${r.title}`); [r.spec, r.cut, r.stock, r.status, r.notes && `${t('rp2_notes')}: ${r.notes}`].filter(Boolean).forEach(x => L.push(`  ${x}`)); });
+  rows.forEach(r => { L.push('', `• ${r.title}`); [r.spec, ...(r.extra || []), r.cut, r.stock, r.status, r.notes && `${t('rp2_notes')}: ${r.notes}`].filter(Boolean).forEach(x => L.push(`  ${x}`)); });
   return L.join('\n');
 }
 
@@ -91,7 +96,18 @@ export async function reportDialog(order, items, cname) {
   const box = d.firstElementChild, close = () => d.remove();
   try {
     const fz = await checkFeasibility(items);
-    const rows = buildRows(order, items, fz, cname);
+    const ids = items.map(i => i.id).filter(Boolean);
+    const [ptR, fiR, foR] = await Promise.all([
+      sb.from('print_types').select('id,name_ar,name_fr'),
+      ids.length ? sb.from('order_item_finishing').select('order_item_id,finishing_option_id').in('order_item_id', ids) : { data: [] },
+      sb.from('finishing_options').select('id,name_ar,name_fr,option_group')
+    ]);
+    const L = x => (S.lang === 'ar' ? x.name_ar : x.name_fr) || x.name_ar || x.name_fr;
+    const pt = Object.fromEntries((ptR.data || []).map(x => [x.id, L(x)]));
+    const fo = Object.fromEntries((foR.data || []).map(x => [x.id, { name: L(x), group: x.option_group }]));
+    const fin = {};
+    (fiR.data || []).forEach(x => { if (fo[x.finishing_option_id]) (fin[x.order_item_id] ||= []).push(fo[x.finishing_option_id]); });
+    const rows = buildRows(order, items, fz, cname, { pt, fin });
     const text = buildText(order, cname, rows);
     box.innerHTML = `<b style="font-size:18px">📊 ${t('rp2_title')}</b>
       <label class="btn out" for="rp_f" style="min-height:52px;display:flex;align-items:center;justify-content:center;cursor:pointer">${t('rp2_att')}</label><input id="rp_f" type="file" accept="image/*" multiple hidden>
