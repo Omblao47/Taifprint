@@ -3,11 +3,11 @@ import { sb, S, t, esc, addText } from './core.js';
 addText({
   ar: {
     backHome: 'العودة إلى الرئيسية',
-    h_low: 'المواد المنخفضة', h_inprod: 'قيد الإنتاج', h_done: 'المنجزة والأرشيف', h_add: 'إضافة كمية', h_close: 'إغلاق', h_empty: 'لا شيء هنا', h_min: 'الحد الأدنى', h_sheets: 'ورقة'
+    h_low: 'المواد المنخفضة', h_inprod: 'قيد الإنتاج', h_done: 'المنجزة والأرشيف', h_add: 'إضافة كمية', h_close: 'إغلاق', h_empty: 'لا شيء هنا', h_min: 'الحد الأدنى', h_sheets: 'ورقة', h_late: 'الطلبيات المتأخرة', h_days: 'يوم تأخير', h_lateBanner: 'طلبية متأخرة عن موعد التسليم'
   },
   fr: {
     backHome: "Retour à l'accueil",
-    h_low: 'Matières en stock bas', h_inprod: 'En production', h_done: 'Terminées et archive', h_add: 'Ajouter', h_close: 'Fermer', h_empty: 'Rien ici', h_min: 'Minimum', h_sheets: 'feuilles'
+    h_low: 'Matières en stock bas', h_inprod: 'En production', h_done: 'Terminées et archive', h_add: 'Ajouter', h_close: 'Fermer', h_empty: 'Rien ici', h_min: 'Minimum', h_sheets: 'feuilles', h_late: 'Commandes en retard', h_days: 'jours de retard', h_lateBanner: 'commande(s) en retard'
   }
 });
 
@@ -95,11 +95,13 @@ export async function render(container) {
       r.status === 'production' || r.inProdFlag
     ).length;
 
-    const lateCount = unified.filter(r => {
-      const notDone = !['ready', 'delivered', 'cancelled'].includes(r.status);
-      const due = r.dueDate ? String(r.dueDate).slice(0, 10) : '';
+    const lateOrders = orders.filter(o => {
+      const notDone = !['ready', 'delivered', 'cancelled'].includes(normalizeStatus(o.status));
+      const due = o.due_date ? String(o.due_date).slice(0, 10) : '';
       return notDone && due && due < todayStr;
-    }).length;
+    }).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)));
+    const lateCount = lateOrders.length;
+    const hideCus = S.profile && S.profile.role === 'production_manager';
 
     const pv = await sb.from('paper_stock_view').select('id,name_ar,name_fr,gsm,width_cm,length_cm,sheets_on_hand,min_sheets,is_low').eq('active', true);
     const lowItems = (pv.data || []).filter(x => x.is_low || x.sheets_on_hand < 0);
@@ -117,7 +119,7 @@ export async function render(container) {
     const cards = [
       { key: 'newOrders', label: t('newOrders'), count: newCount, targetTab: 'orders', filter: 'new', accent: 'var(--cyan)' },
       { key: 'inProd', label: t('inProd'), count: prodOrders.length, panel: 'prod', accent: 'var(--magenta)' },
-      { key: 'late', label: t('late'), count: lateCount, targetTab: 'orders', filter: 'late', accent: 'var(--yellow)' },
+      { key: 'late', label: t('late'), count: lateCount, panel: 'late', accent: lateCount ? '#D32F2F' : 'var(--yellow)', alert: lateCount > 0 },
       { key: 'lowStock', label: t('lowStock'), count: lowStockCount, panel: 'low', accent: 'var(--cyan)' },
       { key: 'done', label: t('h_done'), count: doneOrders.length, targetTab: 'archive', filter: '', accent: 'var(--green)' }
     ];
@@ -139,6 +141,8 @@ export async function render(container) {
     }).join('');
 
     container.innerHTML = `
+      <style>@keyframes lp{0%,100%{box-shadow:0 0 0 0 rgba(211,47,47,.45)}50%{box-shadow:0 0 0 8px rgba(211,47,47,0)}}</style>
+      ${lateCount ? `<button type="button" id="lateBanner" class="card" style="width:100%;text-align:inherit;cursor:pointer;background:#FDECEA;border:2px solid #D32F2F;color:#B71C1C;font-weight:800;font-size:18px;animation:lp 1.6s infinite">⚠ ${lateCount} ${esc(t('h_lateBanner'))}</button>` : ''}
       <div class="grid">
         ${cards.map(c => `
           <button
@@ -147,10 +151,10 @@ export async function render(container) {
             data-target-tab="${esc(c.targetTab || '')}"
             data-filter="${esc(c.filter || '')}"
             data-panel="${esc(c.panel || '')}"
-            style="text-align:inherit;cursor:pointer;border-top:4px solid ${c.accent};transition:transform .15s ease,box-shadow .15s ease;"
+            style="text-align:inherit;cursor:pointer;border-top:4px solid ${c.accent};transition:transform .15s ease,box-shadow .15s ease;${c.alert ? 'background:#FDECEA;border:2px solid #D32F2F;animation:lp 1.6s infinite;' : ''}"
           >
             <small>${esc(c.label)}</small>
-            <div class="num">${esc(c.count)}</div>
+            <div class="num" ${c.alert ? 'style="color:#D32F2F"' : ''}>${esc(c.count)}</div>
           </button>
         `).join('')}
       </div>
@@ -166,6 +170,8 @@ export async function render(container) {
         navigateTo(btn.dataset.targetTab, btn.dataset.filter);
       };
     });
+    const lb = container.querySelector('#lateBanner');
+    if (lb) lb.onclick = () => showPanel('late');
     function showPanel(kind) {
       const hp = container.querySelector('#hp');
       const nm = x => (S.lang === 'ar' ? x.name_ar : x.name_fr);
@@ -175,6 +181,12 @@ export async function render(container) {
       if (kind === 'low') {
         title = t('h_low');
         rows = lowItems.map(x => `<div class="row"><span><b>${esc(lab(x))}</b><br><small style="color:var(--mute)">${Number(x.sheets_on_hand).toLocaleString('fr-FR')} ${t('h_sheets')} · ${t('h_min')}: ${Number(x.min_sheets).toLocaleString('fr-FR')}</small></span><button class="btn out" data-add="${x.id}" style="min-height:40px;padding:0 10px">${t('h_add')}</button></div>`).join('');
+      } else if (kind === 'late') {
+        title = t('h_late');
+        rows = lateOrders.map(o => {
+          const days = Math.max(1, Math.round((new Date(todayStr) - new Date(String(o.due_date).slice(0, 10))) / 86400000));
+          return `<div class="row"><span><b>${esc(oTitle(o))}</b><br><small style="color:var(--mute)">${esc(o.order_number || '')}${hideCus ? '' : ' · ' + esc(cName[o.customer_id] || '')} · ${esc(String(o.due_date).slice(0, 10))}</small></span><span class="badge late">${days} ${esc(t('h_days'))}</span></div>`;
+        }).join('');
       } else if (kind === 'prod') { title = t('h_inprod'); rows = prodOrders.map(ordRow).join(''); }
       else { title = t('h_done'); rows = doneOrders.map(ordRow).join(''); }
       hp.innerHTML = `<section class="card"><div class="row" style="border:0"><h2>${esc(title)}</h2><button class="btn out" id="hx" style="min-height:40px;padding:0 10px">${t('h_close')}</button></div>${rows || `<div class="muted">${t('h_empty')}</div>`}</section>`;
