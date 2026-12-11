@@ -91,7 +91,7 @@ export async function render(m) {
       await mod.render(m, () => render(m));
     } catch (e) {
       console.error(e);
-      $('#ol').insertAdjacentHTML('afterbegin', `<div class="muted">${t('soon')}</div>`);
+      $('#ol').insertAdjacentHTML('afterbegin', `<div class="err" style="direction:ltr;text-align:left">neworder: ${esc(e.message || e)}</div>`);
     }
   }
 
