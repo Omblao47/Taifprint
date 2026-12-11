@@ -108,6 +108,11 @@ export async function render(m, back) {
     }
     const total = Number($('#tot').value || 0), dep = Number($('#dep').value || 0);
     if (dep > total) return err(t('n_edep'));
+    try {
+      const fz = await import('./feasibility.js?v=' + Date.now());
+      const res = await fz.checkFeasibility(rows);
+      if (res.some(r => r.alert) && !(await fz.feasibilityDialog(res))) return;
+    } catch (e) { console.warn('feasibility', e); }
     const btn = $('#sv');
     btn.disabled = true;
     try {
@@ -136,6 +141,7 @@ export async function render(m, back) {
       if (files.length) { const { error } = await sb.from('order_files').insert(files); if (error) throw error; }
       if (dep > 0) { const { error } = await sb.from('payments').insert({ branch_id: bid, order_id: o.id, amount: dep, method: 'cash', notes: 'deposit' }); if (error) throw error; }
       try { await prepOrderItems(o.id); } catch (e) { console.warn('auto prep', e); }
+      try { if (S.profile.role === 'manager') { const sh = await import('./share.js?v=' + Date.now()); await sh.shareDialog(o.id, 'new'); } } catch (e) { console.warn('share', e); }
       back();
     } catch (e) {
       console.error(e);
