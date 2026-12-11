@@ -1,9 +1,16 @@
 import { sb, S, t, $, esc, addText } from './core.js';
 import { loadCtx, prepItem, calcPieces, findPaperBySheet } from './autoprep.js';
 addText({
-ar:{f_none:'لا توجد طلبيات في المكتب',f_pending:'لم تبدأ',f_in_progress:'جارية',f_completed:'منتهية',f_feas:'قص الورق الكبير',f_info:'الورق',f_sw:'عرض الورقة الكبيرة (سم)',f_sl:'طول الورقة الكبيرة (سم)',f_pw:'عرض القطعة (سم)',f_pl:'طول القطعة (سم)',f_pps:'عدد القطع في الورقة الكبيرة',f_calc:'احسب تلقائياً',f_save:'حفظ',f_res:'القطع في الورقة',f_sheets:'أوراق لازمة',f_waste:'هدر',f_saved:'تم الحفظ',f_needall:'أدخل مقاس الورقة الكبيرة ومقاس القطعة',f_calcerr:'تعذّر الحساب',f_send:'إرسال إلى الإنتاج',f_force:'تأكيد الإرسال رغم ذلك',f_unfin:'مراحل لم تكتمل:',f_qty:'الكمية',f_settings:'إعدادات القص',f_report:'دراسة الجدوى — إرسال واتساب'},
-fr:{f_none:'Aucune commande au bureau',f_pending:'Non commencée',f_in_progress:'En cours',f_completed:'Terminée',f_feas:'Coupe du grand papier',f_info:'Papier',f_sw:'Largeur grande feuille (cm)',f_sl:'Longueur grande feuille (cm)',f_pw:'Largeur pièce (cm)',f_pl:'Longueur pièce (cm)',f_pps:'Pièces par grande feuille',f_calc:'Calculer',f_save:'Enregistrer',f_res:'Pièces par feuille',f_sheets:'Feuilles nécessaires',f_waste:'Chute',f_saved:'Enregistré',f_needall:'Saisissez la grande feuille et la pièce',f_calcerr:'Calcul impossible',f_send:'Envoyer en production',f_force:'Envoyer quand même',f_unfin:'Étapes non terminées :',f_qty:'Quantité',f_settings:'Réglages de coupe',f_report:'Étude de faisabilité — WhatsApp'}});
+ar:{f_none:'لا توجد طلبيات في المكتب',f_pending:'لم تبدأ',f_in_progress:'جارية',f_completed:'منتهية',f_feas:'قص الورق الكبير',f_info:'الورق',f_sw:'عرض الورقة الكبيرة (سم)',f_sl:'طول الورقة الكبيرة (سم)',f_pw:'عرض القطعة (سم)',f_pl:'طول القطعة (سم)',f_pps:'عدد القطع في الورقة الكبيرة',f_calc:'احسب تلقائياً',f_save:'حفظ',f_res:'القطع في الورقة',f_sheets:'أوراق لازمة',f_waste:'هدر',f_saved:'تم الحفظ',f_needall:'أدخل مقاس الورقة الكبيرة ومقاس القطعة',f_calcerr:'تعذّر الحساب',f_send:'إرسال إلى الإنتاج',f_force:'تأكيد الإرسال رغم ذلك',f_unfin:'مراحل لم تكتمل:',f_qty:'الكمية',f_settings:'إعدادات القص',f_warn20:'⚠ الهدر أكبر من 20%',f_report:'دراسة الجدوى — إرسال واتساب'},
+fr:{f_none:'Aucune commande au bureau',f_pending:'Non commencée',f_in_progress:'En cours',f_completed:'Terminée',f_feas:'Coupe du grand papier',f_info:'Papier',f_sw:'Largeur grande feuille (cm)',f_sl:'Longueur grande feuille (cm)',f_pw:'Largeur pièce (cm)',f_pl:'Longueur pièce (cm)',f_pps:'Pièces par grande feuille',f_calc:'Calculer',f_save:'Enregistrer',f_res:'Pièces par feuille',f_sheets:'Feuilles nécessaires',f_waste:'Chute',f_saved:'Enregistré',f_needall:'Saisissez la grande feuille et la pièce',f_calcerr:'Calcul impossible',f_send:'Envoyer en production',f_force:'Envoyer quand même',f_unfin:'Étapes non terminées :',f_qty:'Quantité',f_settings:'Réglages de coupe',f_warn20:'⚠ Chute supérieure à 20 %',f_report:'Étude de faisabilité — WhatsApp'}});
 
+// الهدر الحقيقي = المساحة غير المستعملة من الورقة الكبيرة (بما فيها الفائض القابل لإعادة الاستعمال)
+const wasteOf = (sw, sl, pw, pl, pps) => (sw > 0 && sl > 0 && pw > 0 && pl > 0 && pps > 0 ? Math.max(0, 100 * (1 - (pps * pw * pl) / (sw * sl))) : null);
+const resLine = (i, sw, sl, pw, pl, pps, q) => {
+  if (!(pps > 0)) return '';
+  const w = wasteOf(sw, sl, pw, pl, pps);
+  return `${t('f_res')}: ${pps} · ${t('f_sheets')}: ${Math.ceil(q / pps)}${w == null ? '' : ` · ${t('f_waste')}: ${w.toFixed(1)}%${w > 20 ? ' ' + t('f_warn20') : ''}`}`;
+};
 const OFFICE = ['feasibility', 'design', 'montage', 'client_approval'];
 const open = new Set(), forced = new Set();
 
@@ -38,7 +45,7 @@ export async function render(m) {
     <div class="grid"><label><small>${t('f_sw')}</small><input data-k="sw" type="number" inputmode="decimal" step="any" min="0" value="${i.sheet_w_cm ?? ''}"></label><label><small>${t('f_sl')}</small><input data-k="sl" type="number" inputmode="decimal" step="any" min="0" value="${i.sheet_l_cm ?? ''}"></label></div>
     <div class="grid"><label><small>${t('f_pw')}</small><input data-k="pw" type="number" inputmode="decimal" step="any" min="0" value="${i.piece_w_cm ?? ''}"></label><label><small>${t('f_pl')}</small><input data-k="pl" type="number" inputmode="decimal" step="any" min="0" value="${i.piece_l_cm ?? ''}"></label></div>
     <div class="grid"><label><small>${t('f_pps')}</small><input data-k="pps" type="number" inputmode="numeric" min="1" step="1" value="${i.pieces_per_sheet ?? ''}"></label><button class="btn out" data-calc="${i.id}" style="align-self:end">${t('f_calc')}</button></div>
-    <div data-res class="muted">${i.pieces_per_sheet ? `${t('f_sheets')}: ${Math.ceil(i.quantity / i.pieces_per_sheet)}` : ''}</div><div class="err" data-e role="alert"></div>
+    <div data-res class="muted">${resLine(i, Number(i.sheet_w_cm), Number(i.sheet_l_cm), Number(i.piece_w_cm), Number(i.piece_l_cm), Number(i.pieces_per_sheet), i.quantity)}</div><div class="err" data-e role="alert"></div>
     <button class="btn" data-fs="${i.id}">${t('f_save')}</button></div>`;
   };
   const orderCard = o => {
@@ -73,7 +80,7 @@ export async function render(m) {
       const best = await calcPieces({ w: sw, l: sl }, { w: pw, l: pl }, Number(i.quantity), ctx.params);
       if (!best) return (e.textContent = t('f_calcerr'));
       val(c, 'pps').value = best.pieces_per_sheet;
-      r.textContent = `${t('f_res')}: ${best.pieces_per_sheet} · ${t('f_sheets')}: ${best.sheets_needed} · ${t('f_waste')}: ${best.waste_pct}%`;
+      r.textContent = resLine(i, sw, sl, pw, pl, best.pieces_per_sheet, Number(i.quantity));
     } catch (x) { console.error(x); e.textContent = t('f_calcerr') + ': ' + (x.message || x); }
   }));
   m.querySelectorAll('[data-fs]').forEach(b => (b.onclick = async () => {
@@ -83,6 +90,7 @@ export async function render(m) {
     const upd = { sheet_w_cm: sw, sheet_l_cm: sl, piece_w_cm: num(c, 'pw'), piece_l_cm: num(c, 'pl'), pieces_per_sheet: num(c, 'pps') === null ? null : Math.floor(num(c, 'pps')), paper_item_id: found ? found.id : i.paper_item_id || null };
     const { error } = await sb.from('order_items').update(upd).eq('id', b.dataset.fs);
     e.textContent = error ? t('err') + ': ' + error.message : t('f_saved');
+    if (!error) c.querySelector('[data-res]').textContent = resLine(i, sw, sl, num(c, 'pw'), num(c, 'pl'), num(c, 'pps'), Number(i.quantity));
     if (!error) Object.assign(i, upd);
   }));
   m.querySelectorAll('[data-rpt]').forEach(b => (b.onclick = async () => {
