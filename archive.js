@@ -115,7 +115,7 @@ export async function render(m) {
       const wkN = Object.fromEntries((wk.data || []).map(w => [w.id, w.full_name])), mcN = Object.fromEntries((mc.data || []).map(x => [x.id, x.name]));
       const asBy = {}; (as.data || []).forEach(a => (asBy[a.item_stage_id] ||= []).push(wkN[a.worker_id]));
       const sName = s => (S.lang === 'ar' ? s.production_stages?.name_ar : s.production_stages?.name_fr) || '';
-      const sLab = s => sName(s) + (s.production_stages?.code === 'printing' ? ` · Poste ${s.poste || 1}` : '');
+      const sLab = s => sName(s) + (s.production_stages?.code === 'printing' ? (S.lang === 'ar' ? ` ${s.poste || 1}` : ` · Tirage ${s.poste || 1}`) : '');
       const stById = Object.fromEntries(sts.map(s => [s.id, s]));
       const itById = Object.fromEntries(its.map(i => [i.id, i]));
       const line = (k, v) => v ? `<div class="row"><span>${k}</span><b style="text-align:end">${esc(v)}</b></div>` : '';
