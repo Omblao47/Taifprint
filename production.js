@@ -1,7 +1,9 @@
 import { sb, S, t, $, esc, addText } from './core.js';
+import { loadCtx, parseSize, calcPieces } from './autoprep.js';
+const REM_PCT = 25;
 addText({
-ar:{p_pending:'بالانتظار',p_in_progress:'قيد العمل',p_completed:'منتهية',p_skipped:'متخطاة',p_nomc:'اختر الآلة',p_workers:'العمال',p_qty:'الكمية المنجزة',p_valid:'تم التحقق (Validation)',p_note:'ملاحظة',p_poste:'إضافة طباعة (تيراج جديد)',p_edit:'تحديث',p_none:'لا توجد طلبيات قيد الإنتاج',p_st:'الحالة',p_paper:'صنف الورق الكبير',p_pps:'عدد القطع في الورقة الكبيرة',p_waste:'هدر وتلف (أوراق)',p_needpaper:'اختر صنف الورق وعدد القطع في الورقة',p_ded:'خُصم من المخزون (أوراق)',p_short:'تنبيه: المخزون ناقص بمقدار',p_ok:'حسناً',p_nedit:'تعديل',p_ipaper:'الورق',p_igr:'الوزن',p_iqty:'العدد',p_isheet:'الورقة الكبيرة',p_ipiece:'القطعة',p_ipps:'القطع في الورقة',p_isheets:'أوراق لازمة',p_isize:'المقاس',p_done:'منجزة',p_sh:'ورقة',p_all:'الكل',p_next:'التالية',p_fault:'عطل ماكينة'},
-fr:{p_pending:'En attente',p_in_progress:'En cours',p_completed:'Terminée',p_skipped:'Ignorée',p_nomc:'Choisir la machine',p_workers:'Opérateurs',p_qty:'Quantité réalisée',p_valid:'Validation',p_note:'Remarque',p_poste:'Ajouter un tirage',p_edit:'Mettre à jour',p_none:'Aucune commande en production',p_st:'Statut',p_paper:'Papier grand format',p_pps:'Pièces par grande feuille',p_waste:'Gâche (feuilles)',p_needpaper:'Choisissez le papier et le nombre de pièces par feuille',p_ded:'Déduit du stock (feuilles)',p_short:'Alerte : stock insuffisant, manque',p_ok:'OK',p_nedit:'Modifier',p_ipaper:'Papier',p_igr:'Grammage',p_iqty:'Quantité',p_isheet:'Grande feuille',p_ipiece:'Pièce',p_ipps:'Pièces/feuille',p_isheets:'Feuilles nécessaires',p_isize:'Format',p_done:'Terminée',p_sh:'feuilles',p_all:'Tout',p_next:'Suivante',p_fault:'Panne machine'}});
+ar:{p_pending:'بالانتظار',p_in_progress:'قيد العمل',p_completed:'منتهية',p_skipped:'متخطاة',p_nomc:'اختر الآلة',p_workers:'العمال',p_qty:'الكمية المنجزة',p_valid:'تم التحقق (Validation)',p_note:'ملاحظة',p_poste:'إضافة طباعة (تيراج جديد)',p_edit:'تحديث',p_none:'لا توجد طلبيات قيد الإنتاج',p_st:'الحالة',p_paper:'صنف الورق الكبير',p_pps:'عدد القطع في الورقة الكبيرة',p_waste:'هدر وتلف (أوراق)',p_needpaper:'اختر صنف الورق وعدد القطع في الورقة',p_ded:'خُصم من المخزون (أوراق)',p_short:'تنبيه: المخزون ناقص بمقدار',p_ok:'حسناً',p_nedit:'تعديل',p_ipaper:'الورق',p_igr:'الوزن',p_iqty:'العدد',p_isheet:'الورقة الكبيرة',p_ipiece:'القطعة',p_ipps:'القطع في الورقة',p_isheets:'أوراق لازمة',p_isize:'المقاس',p_done:'منجزة',p_sh:'ورقة',p_all:'الكل',p_next:'التالية',p_rem:'أُضيف إلى المخزون فائض',p_fault:'عطل ماكينة'},
+fr:{p_pending:'En attente',p_in_progress:'En cours',p_completed:'Terminée',p_skipped:'Ignorée',p_nomc:'Choisir la machine',p_workers:'Opérateurs',p_qty:'Quantité réalisée',p_valid:'Validation',p_note:'Remarque',p_poste:'Ajouter un tirage',p_edit:'Mettre à jour',p_none:'Aucune commande en production',p_st:'Statut',p_paper:'Papier grand format',p_pps:'Pièces par grande feuille',p_waste:'Gâche (feuilles)',p_needpaper:'Choisissez le papier et le nombre de pièces par feuille',p_ded:'Déduit du stock (feuilles)',p_short:'Alerte : stock insuffisant, manque',p_ok:'OK',p_nedit:'Modifier',p_ipaper:'Papier',p_igr:'Grammage',p_iqty:'Quantité',p_isheet:'Grande feuille',p_ipiece:'Pièce',p_ipps:'Pièces/feuille',p_isheets:'Feuilles nécessaires',p_isize:'Format',p_done:'Terminée',p_sh:'feuilles',p_all:'Tout',p_next:'Suivante',p_rem:'Reste ajouté au stock',p_fault:'Panne machine'}});
 
 const openSet = new Set();
 const STY = { completed: 'background:#E6F4F1;color:#0B5F58', in_progress: 'background:#E8EEFA;color:#1D4ED8' };
@@ -71,6 +73,22 @@ export async function render(m) {
   m.querySelectorAll('details').forEach(d => (d.ontoggle = () => (d.open ? openSet.add(d.dataset.oid) : openSet.delete(d.dataset.oid))));
   m.querySelectorAll('[data-edit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.edit])));
   m.querySelectorAll('[data-nedit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.nedit], true)));
+
+  async function addRemnants(s, oi, itemId) {
+    try {
+      const paper = pp.find(x => x.id === itemId);
+      const ps = oi.piece_w_cm > 0 && oi.piece_l_cm > 0 ? { w: Number(oi.piece_w_cm), l: Number(oi.piece_l_cm) } : parseSize(oi.size);
+      if (!paper || !ps || !(oi.quantity > 0)) return null;
+      const ctx = await loadCtx();
+      const best = await calcPieces({ w: Number(paper.width_cm), l: Number(paper.length_cm) }, ps, Number(oi.quantity), ctx.params);
+      if (!best || !(best.remnant_pct > REM_PCT)) return null;
+      const list = (best.remnant_candidates || []).map(r => ({ w: r.w, l: r.l, qty: r.qty }));
+      if (!list.length) return null;
+      const r = await sb.rpc('paper_add_remnants', { p_stage: s.id, p_item: itemId, p_list: list });
+      if (r.error) throw r.error;
+      return r.data && r.data.added > 0 ? r.data : null;
+    } catch (e) { console.warn('remnants', e); return null; }
+  }
 
   async function syncOrder(orderId) {
     const ids = (itBy[orderId] || []).map(i => i.id);
@@ -159,6 +177,8 @@ export async function render(m) {
           const d = rr.data || {};
           if (d.deducted > 0) note += `${t('p_ded')}: ${d.deducted}`;
           if (d.short > 0) note += `${note ? '<br>' : ''}${t('p_short')} ${d.short} ${t('p_sh')}`;
+          const ad = await addRemnants(s, oi, pick.item);
+          if (ad) note += `${note ? '<br>' : ''}♻ ${t('p_rem')}: ${(ad.items || []).map(x => `${x.w}×${x.l} (${x.qty})`).join('، ')}`;
           note = { text: note, red: d.short > 0 };
         }
         const ev = [];
