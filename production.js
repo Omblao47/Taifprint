@@ -74,20 +74,23 @@ export async function render(m) {
   m.querySelectorAll('[data-edit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.edit])));
   m.querySelectorAll('[data-nedit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.nedit], true)));
 
-  async function addRemnants(s, oi, itemId) {
+  async function addRemnants(s, oi, itemId, pps) {
     try {
       const paper = pp.find(x => x.id === itemId);
       const ps = oi.piece_w_cm > 0 && oi.piece_l_cm > 0 ? { w: Number(oi.piece_w_cm), l: Number(oi.piece_l_cm) } : parseSize(oi.size);
-      if (!paper || !ps || !(oi.quantity > 0)) return null;
+      if (!paper) return { msg: 'ورق غير معروف' };
+      if (!ps) return { msg: 'مقاس القطعة غير محدد، لا يمكن حساب الفائض' };
+      const sw = Number(paper.width_cm), sl = Number(paper.length_cm);
+      const geo = 100 * (1 - (pps * ps.w * ps.l) / (sw * sl));
+      if (!(geo > REM_PCT)) return null;
       const ctx = await loadCtx();
-      const best = await calcPieces({ w: Number(paper.width_cm), l: Number(paper.length_cm) }, ps, Number(oi.quantity), ctx.params);
-      if (!best || !(best.remnant_pct > REM_PCT)) return null;
-      const list = (best.remnant_candidates || []).map(r => ({ w: r.w, l: r.l, qty: r.qty }));
-      if (!list.length) return null;
+      const best = await calcPieces({ w: sw, l: sl }, ps, Number(oi.quantity || pps), ctx.params);
+      const list = ((best && best.remnant_candidates) || []).map(r => ({ w: r.w, l: r.l, qty: r.qty }));
+      if (!list.length) return { msg: `الفائض ${geo.toFixed(0)}% لكن لا توجد قطعة قابلة للاستعمال (أصغر من الحد الأدنى)` };
       const r = await sb.rpc('paper_add_remnants', { p_stage: s.id, p_item: itemId, p_list: list });
-      if (r.error) throw r.error;
-      return r.data && r.data.added > 0 ? r.data : null;
-    } catch (e) { console.warn('remnants', e); return null; }
+      if (r.error) return { msg: 'خطأ الفائض: ' + r.error.message };
+      return r.data && r.data.added > 0 ? r.data : (r.data && r.data.skipped ? null : { msg: 'لم يُضف فائض' });
+    } catch (e) { console.warn('remnants', e); return { msg: 'خطأ الفائض: ' + (e.message || e) }; }
   }
 
   async function syncOrder(orderId) {
@@ -177,8 +180,8 @@ export async function render(m) {
           const d = rr.data || {};
           if (d.deducted > 0) note += `${t('p_ded')}: ${d.deducted}`;
           if (d.short > 0) note += `${note ? '<br>' : ''}${t('p_short')} ${d.short} ${t('p_sh')}`;
-          const ad = await addRemnants(s, oi, pick.item);
-          if (ad) note += `${note ? '<br>' : ''}♻ ${t('p_rem')}: ${(ad.items || []).map(x => `${x.w}×${x.l} (${x.qty})`).join('، ')}`;
+          const ad = await addRemnants(s, oi, pick.item, pick.pps);
+          if (ad) note += `${note ? '<br>' : ''}${ad.msg ? '♻ ' + ad.msg : '♻ ' + t('p_rem') + ': ' + (ad.items || []).map(x => `${x.w}×${x.l} (${x.qty})`).join('، ')}`;
           note = { text: note, red: d.short > 0 };
         }
         const ev = [];
