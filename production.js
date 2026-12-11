@@ -198,7 +198,7 @@ export async function render(m) {
         if (sel.size && !nOnly) { try { localStorage.setItem(lwKey, JSON.stringify([...sel])); } catch (e) {} }
         const becameReady = await syncOrder(ordOf[s.order_item_id]);
         openSet.add(ordOf[s.order_item_id]); close();
-        if (note && note.red) await showAlert(note.text);
+        if (note && note.text && (note.red || note.text.includes('♻'))) await showAlert(note.text);
         if (becameReady && S.profile.role === 'manager') { try { const sh = await import('./share.js?v=' + Date.now()); await sh.shareDialog(ordOf[s.order_item_id], 'ready'); } catch (e) { console.warn(e); } }
         render(m);
       } catch (e) { console.error(e); err(t('err') + ': ' + (e.message || e)); btn.disabled = false; }
