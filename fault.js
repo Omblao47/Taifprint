@@ -7,6 +7,24 @@ fr:{f_btn:'Panne machine',f_title:'Signaler une panne',f_mc:'Machine',f_note:'D�
 
 const pickType = () => ['audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x)) || '';
 
+// تحويل التسجيل إلى WAV (صيغة يقبلها واتساب كملف صوتي) 16kHz أحادي
+async function toWav(blob) {
+  const AC = window.AudioContext || window.webkitAudioContext, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const ctx = new AC();
+  try {
+    const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+    const rate = 16000, off = new OAC(1, Math.max(1, Math.ceil(buf.duration * rate)), rate);
+    const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+    const pcm = (await off.startRendering()).getChannelData(0);
+    const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+    const w = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); out.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+    out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, pcm.length * 2, true);
+    pcm.forEach((v, i) => out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 0x7fff, true));
+    return new Blob([out], { type: 'audio/wav' });
+  } finally { try { ctx.close(); } catch (e) {} }
+}
+
 export async function faultDialog() {
   const r = await sb.from('machines').select('id,name,active').order('code');
   const mc = (r.data || []).filter(x => x.active !== false);
@@ -36,9 +54,10 @@ export async function faultDialog() {
       rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
       chunks = []; blob = null; q('#f_a').hidden = true;
       rec.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
-      rec.onstop = () => {
+      rec.onstop = async () => {
         stream.getTracks().forEach(x => x.stop());
         blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
+        try { blob = await toWav(blob); } catch (e) { console.warn('wav convert failed', e); }
         const a = q('#f_a'); a.src = URL.createObjectURL(blob); a.hidden = false;
         q('#f_r').textContent = t('f_again');
       };
@@ -55,7 +74,7 @@ export async function faultDialog() {
     const download = file => { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); };
     if (blob) {
       const base = (blob.type || 'audio/webm').split(';')[0];
-      const ext = base.includes('mp4') ? 'm4a' : base.includes('ogg') ? 'ogg' : 'webm';
+      const ext = base.includes('wav') ? 'wav' : base.includes('mp4') ? 'm4a' : base.includes('ogg') ? 'ogg' : 'webm';
       const file = new File([blob], `panne-${Date.now()}.${ext}`, { type: base.includes('mp4') ? 'audio/x-m4a' : base });
       try {
         if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
