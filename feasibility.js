@@ -1,6 +1,6 @@
 // دراسة الجدوى: مقارنة الورق اللازم للطلبية بالمخزون قبل إنشائها
 import { sb, S, t, esc, addText } from './core.js';
-import { parseSize, matchPapers, calcPieces } from './autoprep.js';
+import { parseSize, matchPapers, calcPieces, isRemnant } from './autoprep.js';
 addText({
 ar:{fz_title:'دراسة الجدوى والمخزون',fz_short:'المخزون ناقص',fz_low:'سينخفض المخزون إلى ما دون الحد الأدنى',fz_nop:'هذا الورق غير موجود في المخزون',fz_big:'القطعة أكبر من الورقة',fz_need:'يلزم',fz_have:'المتوفر',fz_left:'يتبقى',fz_min:'الحد الأدنى',fz_go:'متابعة وإنشاء الطلبية',fz_back:'رجوع للتعديل',fz_sh:'ورقة',fz_pps:'قطع في الورقة',fz_lack:'ينقص'},
 fr:{fz_title:'Faisabilité et stock',fz_short:'Stock insuffisant',fz_low:'Le stock passera sous le minimum',fz_nop:'Ce papier n’est pas en stock',fz_big:'La pièce dépasse la feuille',fz_need:'Nécessaire',fz_have:'Disponible',fz_left:'Reste',fz_min:'Minimum',fz_go:'Continuer et créer la commande',fz_back:'Retour',fz_sh:'feuilles',fz_pps:'pièces/feuille',fz_lack:'Manque'}});
@@ -23,16 +23,18 @@ export async function checkFeasibility(items) {
     if (!String(it.paper || '').trim()) continue;
     if (!cands.length) { r.status = 'nopaper'; r.alert = true; continue; }
     if (!piece || !(qty > 0)) continue;
-    let best = null;
+    let best = null, bestRem = null;
     for (const c of cands) {
       try {
         const pl = await calcPieces({ w: Number(c.width_cm), l: Number(c.length_cm) }, { w: piece.w, l: piece.l }, qty, params);
         if (pl && pl.pieces_per_sheet > 0) {
-          const sheets = Math.ceil(qty / pl.pieces_per_sheet);
-          if (!best || sheets < best.sheets) best = { c, pps: pl.pieces_per_sheet, sheets };
+          const sheets = Math.ceil(qty / pl.pieces_per_sheet), e = { c, pps: pl.pieces_per_sheet, sheets };
+          if (isRemnant(c)) { if (Number(c.sheets_on_hand) >= sheets && (!bestRem || sheets < bestRem.sheets)) bestRem = e; }
+          else if (!best || sheets < best.sheets) best = e;
         }
       } catch (e) { console.warn('fz calc', e); }
     }
+    if (bestRem) { best = bestRem; r.remnant = true; }
     if (!best) { r.status = 'toobig'; r.alert = true; continue; }
     r.paper = best.c; r.pps = best.pps; r.sheets = best.sheets;
     need[best.c.id] = (need[best.c.id] || 0) + best.sheets;
