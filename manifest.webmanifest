@@ -1,0 +1,1 @@
+{ "name": "taif pro47", "short_name": "taif pro47", "start_url": "./index.html", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#EEF1F6", "theme_color": "#EEF1F6", "icons": [ { "src": "logo.png?v=5", "sizes": "any", "type": "image/png", "purpose": "any" } ] }
