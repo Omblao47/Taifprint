@@ -82,7 +82,7 @@ export async function render(m) {
       if (!ps) return { msg: 'مقاس القطعة غير محدد، لا يمكن حساب الفائض' };
       const sw = Number(paper.width_cm), sl = Number(paper.length_cm);
       const geo = 100 * (1 - (pps * ps.w * ps.l) / (sw * sl));
-      if (!(geo > REM_PCT)) return null;
+      if (!(geo > REM_PCT)) return { msg: `الفائض ${geo.toFixed(0)}% فقط (ورقة ${sw}×${sl}، قطعة ${ps.w}×${ps.l}، ${pps}/ورقة) — أقل من 25%` };
       const ctx = await loadCtx();
       const best = await calcPieces({ w: sw, l: sl }, ps, Number(oi.quantity || pps), ctx.params);
       const list = ((best && best.remnant_candidates) || []).map(r => ({ w: r.w, l: r.l, qty: r.qty }));
