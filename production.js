@@ -1,7 +1,7 @@
 import { sb, S, t, $, esc, addText } from './core.js';
 addText({
-ar:{p_pending:'بالانتظار',p_in_progress:'قيد العمل',p_completed:'منتهية',p_skipped:'متخطاة',p_nomc:'اختر الآلة',p_workers:'العمال',p_qty:'الكمية المنجزة',p_valid:'تم التحقق (Validation)',p_note:'ملاحظة',p_poste:'إضافة Poste سحب',p_edit:'تحديث',p_none:'لا توجد طلبيات قيد الإنتاج',p_st:'الحالة',p_paper:'صنف الورق الكبير',p_pps:'عدد القطع في الورقة الكبيرة',p_waste:'هدر وتلف (أوراق)',p_needpaper:'اختر صنف الورق وعدد القطع في الورقة',p_ded:'خُصم من المخزون (أوراق)',p_short:'تنبيه: المخزون ناقص بمقدار',p_ok:'حسناً',p_nedit:'تعديل',p_ipaper:'الورق',p_igr:'الوزن',p_iqty:'العدد',p_isheet:'الورقة الكبيرة',p_ipiece:'القطعة',p_ipps:'القطع في الورقة',p_isheets:'أوراق لازمة',p_isize:'المقاس',p_done:'منجزة',p_sh:'ورقة'},
-fr:{p_pending:'En attente',p_in_progress:'En cours',p_completed:'Terminée',p_skipped:'Ignorée',p_nomc:'Choisir la machine',p_workers:'Opérateurs',p_qty:'Quantité réalisée',p_valid:'Validation',p_note:'Remarque',p_poste:'Ajouter un poste de tirage',p_edit:'Mettre à jour',p_none:'Aucune commande en production',p_st:'Statut',p_paper:'Papier grand format',p_pps:'Pièces par grande feuille',p_waste:'Gâche (feuilles)',p_needpaper:'Choisissez le papier et le nombre de pièces par feuille',p_ded:'Déduit du stock (feuilles)',p_short:'Alerte : stock insuffisant, manque',p_ok:'OK',p_nedit:'Modifier',p_ipaper:'Papier',p_igr:'Grammage',p_iqty:'Quantité',p_isheet:'Grande feuille',p_ipiece:'Pièce',p_ipps:'Pièces/feuille',p_isheets:'Feuilles nécessaires',p_isize:'Format',p_done:'Terminée',p_sh:'feuilles'}});
+ar:{p_pending:'بالانتظار',p_in_progress:'قيد العمل',p_completed:'منتهية',p_skipped:'متخطاة',p_nomc:'اختر الآلة',p_workers:'العمال',p_qty:'الكمية المنجزة',p_valid:'تم التحقق (Validation)',p_note:'ملاحظة',p_poste:'إضافة طباعة (تيراج جديد)',p_edit:'تحديث',p_none:'لا توجد طلبيات قيد الإنتاج',p_st:'الحالة',p_paper:'صنف الورق الكبير',p_pps:'عدد القطع في الورقة الكبيرة',p_waste:'هدر وتلف (أوراق)',p_needpaper:'اختر صنف الورق وعدد القطع في الورقة',p_ded:'خُصم من المخزون (أوراق)',p_short:'تنبيه: المخزون ناقص بمقدار',p_ok:'حسناً',p_nedit:'تعديل',p_ipaper:'الورق',p_igr:'الوزن',p_iqty:'العدد',p_isheet:'الورقة الكبيرة',p_ipiece:'القطعة',p_ipps:'القطع في الورقة',p_isheets:'أوراق لازمة',p_isize:'المقاس',p_done:'منجزة',p_sh:'ورقة',p_all:'الكل',p_next:'التالية'},
+fr:{p_pending:'En attente',p_in_progress:'En cours',p_completed:'Terminée',p_skipped:'Ignorée',p_nomc:'Choisir la machine',p_workers:'Opérateurs',p_qty:'Quantité réalisée',p_valid:'Validation',p_note:'Remarque',p_poste:'Ajouter un tirage',p_edit:'Mettre à jour',p_none:'Aucune commande en production',p_st:'Statut',p_paper:'Papier grand format',p_pps:'Pièces par grande feuille',p_waste:'Gâche (feuilles)',p_needpaper:'Choisissez le papier et le nombre de pièces par feuille',p_ded:'Déduit du stock (feuilles)',p_short:'Alerte : stock insuffisant, manque',p_ok:'OK',p_nedit:'Modifier',p_ipaper:'Papier',p_igr:'Grammage',p_iqty:'Quantité',p_isheet:'Grande feuille',p_ipiece:'Pièce',p_ipps:'Pièces/feuille',p_isheets:'Feuilles nécessaires',p_isize:'Format',p_done:'Terminée',p_sh:'feuilles',p_all:'Tout',p_next:'Suivante'}});
 
 const openSet = new Set();
 const STY = { completed: 'background:#E6F4F1;color:#0B5F58', in_progress: 'background:#E8EEFA;color:#1D4ED8' };
@@ -20,6 +20,7 @@ export async function render(m) {
   ]);
   for (const r of R) if (r.error) throw r.error;
   const [or, it, st, mc, wk, as, cu, pp] = R.map(r => r.data || []);
+  if (or.length === 1 && !openSet.size) openSet.add(or[0].id);
   const cusN = Object.fromEntries(cu.map(c => [c.id, c.name]));
   const wkN = Object.fromEntries(wk.map(w => [w.id, w.full_name]));
   const mcN = Object.fromEntries(mc.map(x => [x.id, x.name]));
@@ -28,18 +29,20 @@ export async function render(m) {
   st.filter(s => !s.production_stages?.is_office).forEach(s => { (stBy[s.order_item_id] ||= []).push(s); stById[s.id] = s; });
   it.forEach(i => { (itBy[i.order_id] ||= []).push(i); ordOf[i.id] = i.order_id; });
   const nmx = ps => (S.lang === 'ar' ? ps?.name_ar : ps?.name_fr) || '';
-  const label = s => (s.production_stages?.code === 'printing' ? `${nmx(s.production_stages)} · Poste ${s.poste || 1}` : nmx(s.production_stages));
+  const label = s => (s.production_stages?.code === 'printing' ? (S.lang === 'ar' ? `${nmx(s.production_stages)} ${s.poste || 1}` : `${nmx(s.production_stages)} · Tirage ${s.poste || 1}`) : nmx(s.production_stages));
   const prog = items => {
     const all = items.flatMap(i => stBy[i.id] || []).filter(s => s.status !== 'skipped');
     return all.length ? Math.round(all.filter(s => s.status === 'completed').length / all.length * 100) : 0;
   };
 
-  const stageRow = s => {
+  const stageRow = (s, isNext) => {
     const ws = (asBy[s.id] || []).map(id => wkN[id]).filter(Boolean).join('، ');
     const info = [mcN[s.machine_id], ws, s.done_quantity ? `${s.done_quantity}` : '', s.validated ? '✔' : ''].filter(Boolean).join(' · ');
-    return `<div class="row"><span><b>${esc(label(s))}</b><br><small style="color:var(--mute)">${esc(info)}</small></span>
-    <span style="display:flex;gap:6px;align-items:center"><span class="badge" style="${STY[s.status] || ''}">${t('p_' + s.status)}</span>
-    <button class="btn out" data-edit="${s.id}" style="min-height:44px;padding:0 10px">${t('p_edit')}</button><button class="btn out" data-nedit="${s.id}" style="min-height:44px;padding:0 10px">${t('p_nedit')}</button></span></div>`;
+    const hl = isNext ? 'border:2px solid var(--accent,#1D4ED8);border-radius:14px;padding:8px;margin:6px 0;' : '';
+    const done = s.status === 'completed';
+    return `<div class="row" style="${hl}"><span><b style="font-size:17px">${esc(label(s))}</b>${isNext ? ` <span class="badge" style="background:var(--accent,#1D4ED8);color:#fff">${t('p_next')}</span>` : ''}<br><small style="color:var(--mute)">${esc(info)}</small></span>
+    <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><span class="badge" style="${STY[s.status] || ''}">${t('p_' + s.status)}</span>
+    <button class="btn ${done ? 'out' : ''}" data-edit="${s.id}" style="min-height:52px;padding:0 16px;font-size:16px">${t('p_edit')}</button><button class="btn out" data-nedit="${s.id}" style="min-height:52px;padding:0 14px;font-size:16px">${t('p_nedit')}</button></span></div>`;
   };
   const kv = (k, v) => (v ? `<div class="row" style="padding:6px 0"><span>${k}</span><b>${esc(v)}</b></div>` : '');
   const infoBlock = i => {
@@ -48,7 +51,7 @@ export async function render(m) {
     return `<div class="card" style="background:var(--tint,#f4f6fa);box-shadow:none;margin:8px 0">${kv(t('p_ipaper'), i.paper)}${kv(t('p_igr'), i.grammage)}${kv(t('p_iqty'), i.quantity)}${kv(t('p_isize'), i.size)}${kv(t('p_isheet'), sheet)}${kv(t('p_ipiece'), piece)}${kv(t('p_ipps'), i.pieces_per_sheet)}${kv(t('p_isheets'), i.pieces_per_sheet ? Math.ceil(i.quantity / i.pieces_per_sheet) : '')}${kv(t('p_note'), i.finishing_notes)}</div>`;
   };
   const itemBlock = i => `<div style="margin-top:10px"><b>${esc(i.product_name)}</b> <small>· ${i.quantity}</small>${infoBlock(i)}
-    ${(stBy[i.id] || []).filter(s => s.status !== 'skipped').sort((a, b) => a.sort_order - b.sort_order || a.poste - b.poste).map(stageRow).join('')}</div>`;
+    ${(() => { const L = (stBy[i.id] || []).filter(s => s.status !== 'skipped').sort((a, b) => a.sort_order - b.sort_order || a.poste - b.poste); const nx = L.find(s => s.status !== 'completed'); return L.map(s => stageRow(s, nx && nx.id === s.id)).join(''); })()}</div>`;
   const orderCard = o => {
     const items = (itBy[o.id] || []).sort((a, b) => a.line_no - b.line_no);
     const p = prog(items), late = o.due_date && o.due_date < today;
@@ -61,7 +64,7 @@ export async function render(m) {
     ${items.map(itemBlock).join('')}</details>`;
   };
 
-  m.innerHTML = `<style>.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 12px;min-height:40px;cursor:pointer}.chip.on{background:#E8EEFA;border-color:var(--navy);color:var(--navy);font-weight:700}</style>
+  m.innerHTML = `<style>.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:8px 16px;min-height:48px;font-size:16px;cursor:pointer}.chip.on{background:#E8EEFA;border-color:var(--navy);color:var(--navy);font-weight:700}</style>
   ${or.length ? or.map(orderCard).join('') : `<div class="muted">${t('p_none')}</div>`}`;
   m.querySelectorAll('details').forEach(d => (d.ontoggle = () => (d.open ? openSet.add(d.dataset.oid) : openSet.delete(d.dataset.oid))));
   m.querySelectorAll('[data-edit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.edit])));
@@ -95,6 +98,8 @@ export async function render(m) {
     const oi = it.find(x => x.id === s.order_item_id) || {};
     const isP = s.production_stages?.code === 'printing' && (s.poste || 1) === 1;
     const cur = asBy[s.id] || [], sel = new Set(cur);
+    const lwKey = 'lastw_' + (s.production_stages?.code || '');
+    if (!nOnly && !cur.length) { try { JSON.parse(localStorage.getItem(lwKey) || '[]').forEach(id => { if (wk.some(w => w.id === id && w.active)) sel.add(id); }); } catch (e) {} }
     let done = s.status === 'completed';
     const o = document.createElement('div');
     o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:50';
@@ -102,19 +107,24 @@ export async function render(m) {
     <b>${esc(label(s))}</b>
     ${nOnly ? '<div id="e_w" hidden></div>' : `<small>${t('p_workers')}</small>
     <div id="e_w" style="display:flex;flex-wrap:wrap;gap:6px">${wk.filter(w => w.active || sel.has(w.id)).map(w => `<button type="button" class="chip ${sel.has(w.id) ? 'on' : ''}" data-w="${w.id}">${esc(w.full_name)}</button>`).join('')}</div>`}
-    <input id="e_q" type="number" inputmode="decimal" min="0" value="${s.done_quantity || ''}" placeholder="${t('p_qty')}">
+    <input id="e_q" type="number" inputmode="decimal" min="0" value="${s.done_quantity || ''}" placeholder="${t('p_qty')}" style="font-size:24px;font-weight:700;min-height:60px;text-align:center">
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${[10, 50, 100, 500, 1000].map(n => `<button type="button" class="chip" data-add="${n}">+${n}</button>`).join('')}${oi.quantity ? `<button type="button" class="chip" id="e_all">${t('p_all')} ${oi.quantity}</button>` : ''}</div>
     ${nOnly ? '<span id="e_d" hidden></span>' : `<button type="button" class="chip ${done ? 'on' : ''}" id="e_d">${t('p_done')}</button>`}
     ${isP ? `<small ${nOnly && oi.paper_item_id ? 'hidden' : ''}>${t('p_paper')}</small><select id="e_pi" ${nOnly && oi.paper_item_id ? 'hidden' : ''}><option value="">—</option>${pp.map(x => `<option value="${x.id}" ${oi.paper_item_id === x.id ? 'selected' : ''}>${esc(ppLabel(x))}</option>`).join('')}</select>
     <input id="e_pps" type="number" inputmode="numeric" min="1" step="1" value="${oi.pieces_per_sheet || ''}" placeholder="${t('p_pps')}">
     <input id="e_wa" type="number" inputmode="numeric" min="0" step="1" placeholder="${t('p_waste')}">` : ''}
     <div class="err" id="e_e" role="alert"></div>
-    <button class="btn" id="e_s">${t('o_save')}</button>
+    <div style="position:sticky;bottom:0;background:#fff;padding:8px 0;display:flex;flex-direction:column;gap:8px">
+    <button class="btn" id="e_s" style="min-height:56px;font-size:18px">${t('o_save')}</button>
     ${!nOnly && s.production_stages?.code === 'printing' ? `<button class="btn out" id="e_p">${t('p_poste')}</button>` : ''}
-    <button class="btn out" id="e_c">${t('o_cancel')}</button></div>`;
+    <button class="btn out" id="e_c" style="min-height:52px">${t('o_cancel')}</button></div></div>`;
     document.body.appendChild(o);
     const close = () => o.remove();
     const q = x => o.querySelector(x);
     q('#e_c').onclick = close;
+    o.querySelectorAll('[data-add]').forEach(b => (b.onclick = () => { q('#e_q').value = Number(q('#e_q').value || 0) + Number(b.dataset.add); }));
+    if (q('#e_all')) q('#e_all').onclick = () => { q('#e_q').value = oi.quantity; };
+    if (nOnly || sel.size) setTimeout(() => { try { q('#e_q').focus(); q('#e_q').select(); } catch (e) {} }, 50);
     q('#e_w').onclick = e => { const b = e.target.closest('[data-w]'); if (!b) return; sel.has(b.dataset.w) ? sel.delete(b.dataset.w) : sel.add(b.dataset.w); b.classList.toggle('on'); };
     q('#e_d').onclick = e => { done = !done; e.target.classList.toggle('on', done); };
     if (q('#e_p')) q('#e_p').onclick = async () => {
@@ -159,6 +169,7 @@ export async function render(m) {
         }
         if (upd.done_quantity !== Number(s.done_quantity || 0)) ev.push({ event_type: 'quantity', quantity: upd.done_quantity });
         if (ev.length) await sb.from('stage_events').insert(ev.map(e => ({ branch_id: bid, item_stage_id: s.id, ...e })));
+        if (sel.size && !nOnly) { try { localStorage.setItem(lwKey, JSON.stringify([...sel])); } catch (e) {} }
         await syncOrder(ordOf[s.order_item_id]);
         openSet.add(ordOf[s.order_item_id]); close();
         if (note && note.red) await showAlert(note.text);
