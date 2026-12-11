@@ -3,8 +3,8 @@ import { S, t, esc, addText } from './core.js';
 import { waLink } from './share.js';
 import { checkFeasibility } from './feasibility.js';
 addText({
-ar:{rp2_title:'دراسة الجدوى',rp2_no:'رقم الطلبية',rp2_cus:'الزبون',rp2_due:'التسليم',rp2_qty:'كمية السحب (التيراج)',rp2_paper:'نوع الورق',rp2_devis:'📝 المطلوب: إعداد الدوفي (Devis)',rp2_att:'📎 صورة الطراسي (Illustrator)',rp2_note:'ملاحظة للدوفي (نوع الكوشي، تفاصيل…)',rp2_layout:'الطراسي مرفق في الصور',rp2_sheet:'الورقة الكبيرة',rp2_pps:'القطع في الورقة',rp2_sheets:'أوراق لازمة',rp2_have:'المتوفر',rp2_left:'يتبقى',rp2_notes:'ملاحظات',rp2_ok:'✔ المخزون كافٍ',rp2_short:'⚠ المخزون ناقص — ينقص',rp2_low:'⚠ سينخفض المخزون دون الحد الأدنى',rp2_nop:'⚠ الورق غير موجود في المخزون',rp2_big:'⚠ القطعة أكبر من الورقة',rp2_unk:'يلزم إكمال المقاسات',rp2_sh:'ورقة',rp2_img:'① إرسال الصورة مع الملخص',rp2_txt:'② إرسال الملخص (نص) فقط',rp2_close:'إغلاق',rp2_dl:'تعذّر مشاركة الصورة تلقائياً، تم تنزيلها: أرفقها في واتساب.',rp2_load:'جارٍ إعداد التقرير…',rp2_head:'دراسة الجدوى'},
-fr:{rp2_title:'Étude de faisabilité',rp2_no:'N° commande',rp2_cus:'Client',rp2_due:'Livraison',rp2_qty:'Quantité tirage',rp2_paper:'Papier',rp2_devis:'📝 À faire : le devis',rp2_att:'📎 Image du tracé (Illustrator)',rp2_note:'Remarque pour le devis (type de couché, détails…)',rp2_layout:'Tracé en pièce jointe',rp2_sheet:'Grande feuille',rp2_pps:'Pièces/feuille',rp2_sheets:'Feuilles nécessaires',rp2_have:'Disponible',rp2_left:'Reste',rp2_notes:'Remarques',rp2_ok:'✔ Stock suffisant',rp2_short:'⚠ Stock insuffisant — manque',rp2_low:'⚠ Le stock passera sous le minimum',rp2_nop:'⚠ Papier absent du stock',rp2_big:'⚠ Pièce plus grande que la feuille',rp2_unk:'Formats à compléter',rp2_sh:'feuilles',rp2_img:'① Envoyer l’image + résumé',rp2_txt:'② Envoyer le résumé (texte)',rp2_close:'Fermer',rp2_dl:'Partage de l’image impossible, elle a été téléchargée : joignez-la dans WhatsApp.',rp2_load:'Préparation du rapport…',rp2_head:'Étude de faisabilité'}});
+ar:{rp2_title:'دراسة الجدوى',rp2_no:'رقم الطلبية',rp2_cus:'الزبون',rp2_due:'التسليم',rp2_qty:'كمية السحب (التيراج)',rp2_paper:'نوع الورق',rp2_devis:'📝 المطلوب: إعداد الدوفي (Devis)',rp2_att:'📎 صورة الطراسي (Illustrator)',rp2_note:'ملاحظة للدوفي (نوع الكوشي، تفاصيل…)',rp2_layout:'الطراسي مرفق في الصور',rp2_sheet:'الورقة الكبيرة',rp2_pps:'القطع في الورقة',rp2_sheets:'أوراق لازمة',rp2_have:'المتوفر',rp2_left:'يتبقى',rp2_notes:'ملاحظات',rp2_ok:'✔ المخزون كافٍ',rp2_short:'⚠ المخزون ناقص — ينقص',rp2_low:'⚠ سينخفض المخزون دون الحد الأدنى',rp2_nop:'⚠ الورق غير موجود في المخزون',rp2_big:'⚠ القطعة أكبر من الورقة',rp2_unk:'يلزم إكمال المقاسات',rp2_sh:'ورقة',rp2_img:'① إرسال صورة الطراسي مع التفاصيل',rp2_txt:'② إرسال التفاصيل (نص) فقط',rp2_pick:'اختر صورة الطراسي أولاً (📎)',rp2_close:'إغلاق',rp2_dl:'تعذّر مشاركة الصورة تلقائياً. افتح واتساب وأرفقها بنفسك.',rp2_load:'جارٍ إعداد التقرير…',rp2_head:'دراسة الجدوى'},
+fr:{rp2_title:'Étude de faisabilité',rp2_no:'N° commande',rp2_cus:'Client',rp2_due:'Livraison',rp2_qty:'Quantité tirage',rp2_paper:'Papier',rp2_devis:'📝 À faire : le devis',rp2_att:'📎 Image du tracé (Illustrator)',rp2_note:'Remarque pour le devis (type de couché, détails…)',rp2_layout:'Tracé en pièce jointe',rp2_sheet:'Grande feuille',rp2_pps:'Pièces/feuille',rp2_sheets:'Feuilles nécessaires',rp2_have:'Disponible',rp2_left:'Reste',rp2_notes:'Remarques',rp2_ok:'✔ Stock suffisant',rp2_short:'⚠ Stock insuffisant — manque',rp2_low:'⚠ Le stock passera sous le minimum',rp2_nop:'⚠ Papier absent du stock',rp2_big:'⚠ Pièce plus grande que la feuille',rp2_unk:'Formats à compléter',rp2_sh:'feuilles',rp2_img:'① Envoyer le tracé + détails',rp2_txt:'② Envoyer les détails (texte)',rp2_pick:'Choisissez d’abord l’image du tracé (📎)',rp2_close:'Fermer',rp2_dl:'Partage de l’image impossible, elle a été téléchargée : joignez-la dans WhatsApp.',rp2_load:'Préparation du rapport…',rp2_head:'Étude de faisabilité'}});
 
 const fmt = n => Number(n).toLocaleString('fr-FR');
 const n0 = v => (v == null || v === '' ? 0 : Number(v));
@@ -93,9 +93,7 @@ export async function reportDialog(order, items, cname) {
     const fz = await checkFeasibility(items);
     const rows = buildRows(order, items, fz, cname);
     const text = buildText(order, cname, rows);
-    const png = await drawImage(order, cname, rows);
-    const url = URL.createObjectURL(png);
-    box.innerHTML = `<b style="font-size:18px">📊 ${t('rp2_title')}</b><img src="${url}" alt="" style="width:100%;border-radius:12px;border:1px solid var(--line)">
+    box.innerHTML = `<b style="font-size:18px">📊 ${t('rp2_title')}</b>
       <label class="btn out" for="rp_f" style="min-height:52px;display:flex;align-items:center;justify-content:center;cursor:pointer">${t('rp2_att')}</label><input id="rp_f" type="file" accept="image/*" multiple hidden>
       <div id="rp_p" style="display:flex;gap:8px;flex-wrap:wrap"></div>
       <input id="rp_n" placeholder="${t('rp2_note')}" style="font-size:16px">
@@ -114,12 +112,10 @@ export async function reportDialog(order, items, cname) {
     box.querySelector('#rp_c').onclick = close;
     box.querySelector('#rp_x').onclick = () => window.open(waLink(cur()), '_blank');
     box.querySelector('#rp_i').onclick = async () => {
-      const file = new File([png], `etude-${order.order_number}.png`, { type: 'image/png' });
-      const files = [...layout, file];
+      if (!layout.length) { box.querySelector('#rp_e').textContent = t('rp2_pick'); return; }
       try {
-        if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, text: cur() }); return; }
+        if (navigator.canShare && navigator.canShare({ files: layout })) { await navigator.share({ files: layout, text: cur() }); return; }
       } catch (e) { if (e && e.name === 'AbortError') return; console.warn('share', e); }
-      const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
       box.querySelector('#rp_e').textContent = t('rp2_dl');
       window.open(waLink(cur()), '_blank');
     };
