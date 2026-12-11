@@ -1,0 +1,66 @@
+// إبلاغ عن عطل ماكينة (كتابة أو تسجيل صوتي) ثم الإرسال عبر واتساب
+import { sb, S, t, esc, addText } from './core.js';
+import { waLink } from './share.js';
+addText({
+ar:{f_btn:'عطل ماكينة',f_title:'الإبلاغ عن عطل ماكينة',f_mc:'الماكينة',f_note:'اكتب وصف العطل (اختياري)',f_urgent:'🚨 عاجل جداً',f_rec:'🎙 تسجيل صوتي',f_stop:'⏹ إيقاف التسجيل',f_again:'إعادة التسجيل',f_send:'إرسال عبر واتساب',f_close:'إغلاق',f_head:'🔧 عطل ماكينة',f_by:'المُبلِغ',f_time:'الوقت',f_nomic:'تعذر استعمال الميكروفون. اسمح للمتصفح باستعماله أو اكتب الملاحظة.',f_pick:'اختر الماكينة',f_empty:'اكتب ملاحظة أو سجّل صوتاً',f_saved:'تعذّر مشاركة الملف الصوتي تلقائياً، تم تنزيله على هاتفك: أرفقه في واتساب.'},
+fr:{f_btn:'Panne machine',f_title:'Signaler une panne',f_mc:'Machine',f_note:'Décrivez la panne (facultatif)',f_urgent:'🚨 Très urgent',f_rec:'🎙 Enregistrer',f_stop:'⏹ Arrêter',f_again:'Refaire',f_send:'Envoyer via WhatsApp',f_close:'Fermer',f_head:'🔧 Panne machine',f_by:'Signalé par',f_time:'Heure',f_nomic:'Microphone indisponible. Autorisez-le ou écrivez la note.',f_pick:'Choisissez la machine',f_empty:'Écrivez une note ou enregistrez un message vocal',f_saved:'Partage du fichier audio impossible, il a été téléchargé : joignez-le dans WhatsApp.'}});
+
+const pickType = () => ['audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/webm'].find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x)) || '';
+
+export async function faultDialog() {
+  const r = await sb.from('machines').select('id,name,active').order('code');
+  const mc = (r.data || []).filter(x => x.active !== false);
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:90';
+  d.innerHTML = `<div class="card f" style="width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0"><b style="font-size:18px">${t('f_head')} — ${t('f_title')}</b>
+    <small>${t('f_mc')}</small><div id="f_m" style="display:flex;flex-wrap:wrap;gap:8px">${mc.map(x => `<button type="button" class="chip" data-m="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+    <textarea id="f_n" rows="3" placeholder="${t('f_note')}" style="font-size:16px"></textarea>
+    <button type="button" class="chip" id="f_u">${t('f_urgent')}</button>
+    <button type="button" class="btn out" id="f_r" style="min-height:56px;font-size:18px">${t('f_rec')}</button>
+    <audio id="f_a" controls hidden style="width:100%"></audio>
+    <div class="err" id="f_e" role="alert"></div>
+    <div style="position:sticky;bottom:0;background:#fff;padding:8px 0;display:flex;flex-direction:column;gap:8px">
+    <button class="btn" id="f_s" style="min-height:56px;font-size:18px">${t('f_send')}</button><button class="btn out" id="f_c" style="min-height:52px">${t('f_close')}</button></div></div>`;
+  document.body.appendChild(d);
+  const q = x => d.querySelector(x), err = x => (q('#f_e').textContent = x);
+  let mcId = '', urgent = false, rec = null, chunks = [], blob = null, stream = null, mime = '';
+  q('#f_c').onclick = () => { try { rec && rec.state !== 'inactive' && rec.stop(); stream && stream.getTracks().forEach(x => x.stop()); } catch (e) {} d.remove(); };
+  q('#f_m').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mcId = b.dataset.m; d.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b)); };
+  q('#f_u').onclick = e => { urgent = !urgent; e.target.classList.toggle('on', urgent); };
+  q('#f_r').onclick = async () => {
+    err('');
+    if (rec && rec.state === 'recording') { rec.stop(); return; }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mime = pickType();
+      rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      chunks = []; blob = null; q('#f_a').hidden = true;
+      rec.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach(x => x.stop());
+        blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
+        const a = q('#f_a'); a.src = URL.createObjectURL(blob); a.hidden = false;
+        q('#f_r').textContent = t('f_again');
+      };
+      rec.start();
+      q('#f_r').textContent = t('f_stop');
+    } catch (e) { console.warn(e); err(t('f_nomic')); }
+  };
+  q('#f_s').onclick = async () => {
+    const note = q('#f_n').value.trim();
+    if (!mcId) return err(t('f_pick'));
+    if (!note && !blob) return err(t('f_empty'));
+    const m = mc.find(x => x.id === mcId);
+    const text = [`${urgent ? '🚨 ' : ''}${t('f_head')}`, `${t('f_mc')}: ${m ? m.name : ''}`, note && note, `${t('f_by')}: ${S.profile.full_name || ''}`, `${t('f_time')}: ${new Date().toLocaleString('fr-FR')}`].filter(Boolean).join('\n');
+    try {
+      if (blob) {
+        const ext = (blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm');
+        const file = new File([blob], `panne-${Date.now()}.${ext}`, { type: blob.type });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+        err(t('f_saved'));
+      }
+      window.open(waLink(text), '_blank');
+    } catch (e) { if (e && e.name !== 'AbortError') { console.warn(e); err(String(e.message || e)); } }
+  };
+}
