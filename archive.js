@@ -9,7 +9,7 @@ const dd = v => (v ? String(v).slice(0, 10) : '—');
 
 export async function render(m) {
   const R = await Promise.all([
-    sb.from('orders').select('*').in('status', ['delivered', 'cancelled']).order('delivered_at', { ascending: false, nullsFirst: false }).limit(300),
+    sb.from('orders').select('*').eq('hidden', false).in('status', ['delivered', 'cancelled']).order('delivered_at', { ascending: false, nullsFirst: false }).limit(300),
     sb.from('customers').select('id,name'),
     sb.from('order_items').select('id,order_id,line_no,product_name')
   ]);
