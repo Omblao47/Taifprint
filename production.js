@@ -11,7 +11,7 @@ const STY = { completed: 'background:#E6F4F1;color:#0B5F58', in_progress: 'backg
 export async function render(m) {
   const bid = S.profile.branch_id, today = new Date().toISOString().slice(0, 10), hide = S.profile.role === 'production_manager';
   const R = await Promise.all([
-    sb.from('orders').select('id,order_number,status,due_date,customer_id').not('status', 'in', '(delivered,cancelled)').eq('released', true).order('due_date', { ascending: true, nullsFirst: false }),
+    sb.from('orders').select('id,order_number,status,due_date,customer_id').eq('hidden', false).not('status', 'in', '(delivered,cancelled)').eq('released', true).order('due_date', { ascending: true, nullsFirst: false }),
     sb.from('order_items').select('id,order_id,line_no,product_name,quantity,paper_item_id,pieces_per_sheet,paper,grammage,size,qty_pcs,sheets_count,sheet_w_cm,sheet_l_cm,piece_w_cm,piece_l_cm,finished_format,finishing_notes'),
     sb.from('order_item_stages').select('id,order_item_id,stage_id,sort_order,poste,status,machine_id,done_quantity,validated,notes,started_at,production_stages(code,name_ar,name_fr,is_office)'),
     sb.from('machines').select('id,name,active').order('code'),
