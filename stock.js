@@ -35,18 +35,32 @@ export async function render(m) {
   <h2>${t('s_lowlist')}</h2><div class="card">${lows.map(i => `<div class="row"><span>${esc(label(i))}</span><span class="badge late">${nf(i.sheets_on_hand)} / ${nf(i.min_sheets)}</span></div>`).join('') || `<div class="muted">—</div>`}</div>
   <h2>${t('s_lastiss')}</h2><div class="card">${iss.map(x => `<div class="row"><span>${esc(byId[x.paper_item_id] ? label(byId[x.paper_item_id]) : '')}<br><small style="color:var(--mute)">${esc(oName[x.order_id] || '')} · ${esc(x.issue_date)}</small></span><span><b>${nf(x.sheets)}</b> <span class="badge">${t('s_' + x.status)}</span></span></div>`).join('') || `<div class="muted">${t('s_noissue')}</div>`}</div>`;
 
+  const itemCard = i => `<div class="card f"><div class="row" style="border:0;padding:0"><b>${esc(label(i))}</b><span class="badge ${i.is_low || i.sheets_on_hand < 0 ? 'late' : ''}">${nf(i.sheets_on_hand)} ${t('s_sheets')}</span></div>
+      <small style="color:var(--mute)">${t('s_min')}: ${nf(i.min_sheets)}</small>
+      <button class="btn out" data-min="${i.id}" style="min-height:40px">${t('s_editmin')}</button></div>`;
+  const navBtn = (attr, val, title, sub) => `<button class="btn out" ${attr}="${esc(val)}" style="min-height:64px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px"><b>${esc(title)}</b><span class="badge">${sub}</span></button>`;
+  const sum = arr => arr.reduce((a, i) => a + i.sheets_on_hand, 0);
   const itemsView = () => {
     const ql = q.trim().toLowerCase();
-    const rows = items.filter(i => (!fT || i.paper_type_id === fT) && (!fG || String(i.gsm) === fG) && (!fS || sz(i) === fS) && (!ql || `${nm(i)} ${i.gsm} ${sz(i)}`.toLowerCase().includes(ql))).map(i => `<div class="card f"><div class="row" style="border:0;padding:0"><b>${esc(label(i))}</b><span class="badge ${i.is_low || i.sheets_on_hand < 0 ? 'late' : ''}">${nf(i.sheets_on_hand)} ${t('s_sheets')}</span></div>
-      <small style="color:var(--mute)">${t('s_min')}: ${nf(i.min_sheets)}</small>
-      <button class="btn out" data-min="${i.id}" style="min-height:40px">${t('s_editmin')}</button></div>`).join('');
-    const opts = (arr, cur) => `<option value="">${t('s_all')}</option>${arr.map(v => `<option value="${esc(v[0])}" ${cur === v[0] ? 'selected' : ''}>${esc(v[1])}</option>`).join('')}`;
-    const gs = [...new Set(items.map(i => String(i.gsm)))].sort((a, b) => a - b).map(v => [v, v + ' g']);
-    const ss = [...new Set(items.map(sz))].map(v => [v, v]);
-    return `<button class="btn" data-add="1">${t('s_add')}</button>
-    <div class="f"><input id="sq" type="search" placeholder="${t('s_search')}" value="${esc(q)}">
-    <div class="grid" style="grid-template-columns:repeat(3,1fr)"><select id="sT" aria-label="type">${opts(types.map(x => [x.id, nm(x)]), fT)}</select><select id="sG" aria-label="gsm">${opts(gs, fG)}</select><select id="sS" aria-label="size">${opts(ss, fS)}</select></div></div>
-    <div id="sl" class="f">${rows || `<div class="muted">${t('s_none')}</div>`}</div>`;
+    const addB = `<button class="btn" data-add="1">${t('s_add')}</button>`;
+    const searchB = `<input id="sq" type="search" placeholder="${t('s_search')}" value="${esc(q)}">`;
+    let body = '', crumb = '';
+    if (ql) {
+      const rows = items.filter(i => `${nm(i)} ${i.gsm} ${sz(i)}`.toLowerCase().includes(ql)).map(itemCard).join('');
+      body = rows || `<div class="muted">${t('s_none')}</div>`;
+    } else if (!fT) {
+      body = types.map(x => { const its = items.filter(i => i.paper_type_id === x.id); return its.length ? navBtn('data-nt', x.id, nm(x), `${nf(sum(its))} ${t('s_sheets')}`) : ''; }).join('') || `<div class="muted">${t('s_none')}</div>`;
+    } else if (!fG) {
+      const ty = types.find(x => x.id === fT), its = items.filter(i => i.paper_type_id === fT);
+      crumb = `<button class="btn out" data-nb="0">← ${esc(ty ? nm(ty) : '')}</button>`;
+      const gs = [...new Set(its.map(i => i.gsm))].sort((a, b) => a - b);
+      body = gs.map(g => navBtn('data-ng', g, g + ' g', `${nf(sum(its.filter(i => i.gsm === g)))} ${t('s_sheets')}`)).join('') || `<div class="muted">${t('s_none')}</div>`;
+    } else {
+      const ty = types.find(x => x.id === fT);
+      crumb = `<button class="btn out" data-nb="1">← ${esc(ty ? nm(ty) : '')} · ${esc(fG)} g</button>`;
+      body = items.filter(i => i.paper_type_id === fT && String(i.gsm) === fG).sort((a, b) => Number(a.width_cm) * Number(a.length_cm) - Number(b.width_cm) * Number(b.length_cm)).map(itemCard).join('') || `<div class="muted">${t('s_none')}</div>`;
+    }
+    return `${addB}<div class="f">${searchB}${crumb}<div id="sl" class="f">${body}</div></div>`;
   };
 
   const draw = () => {
@@ -57,9 +71,10 @@ export async function render(m) {
     m.querySelectorAll('[data-add]').forEach(b => (b.onclick = addForm));
     m.querySelectorAll('[data-min]').forEach(b => (b.onclick = () => editMin(byId[b.dataset.min])));
     if (seg === 'items') {
-      const re = () => { q = $('#sq').value; fT = $('#sT').value; fG = $('#sG').value; fS = $('#sS').value; draw(); };
       $('#sq').oninput = e => { q = e.target.value; const pos = e.target.selectionStart; draw(); const n = $('#sq'); n.focus(); n.setSelectionRange(pos, pos); };
-      ['sT', 'sG', 'sS'].forEach(id => ($('#' + id).onchange = re));
+      m.querySelectorAll('[data-nt]').forEach(b => (b.onclick = () => { fT = b.dataset.nt; fG = ''; draw(); }));
+      m.querySelectorAll('[data-ng]').forEach(b => (b.onclick = () => { fG = b.dataset.ng; draw(); }));
+      m.querySelectorAll('[data-nb]').forEach(b => (b.onclick = () => { if (b.dataset.nb === '0') fT = ''; fG = ''; draw(); }));
     }
   };
 
