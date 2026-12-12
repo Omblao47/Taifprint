@@ -16,7 +16,7 @@ const open = new Set(), forced = new Set();
 
 export async function render(m) {
   const R = await Promise.all([
-    sb.from('orders').select('id,order_number,customer_id,due_date,design_source,status').eq('released', false).not('status', 'in', '(delivered,cancelled)').order('due_date', { ascending: true, nullsFirst: false }),
+    sb.from('orders').select('id,order_number,customer_id,due_date,design_source,status').eq('hidden', false).eq('released', false).not('status', 'in', '(delivered,cancelled)').order('due_date', { ascending: true, nullsFirst: false }),
     sb.from('customers').select('id,name'),
     loadCtx()
   ]);
