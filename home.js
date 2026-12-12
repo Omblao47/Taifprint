@@ -62,7 +62,7 @@ export async function render(container) {
 
   try {
     const fiches = await safeSelectAll('fiche_de_suivi');
-    const orders = await safeSelectAll('orders');
+    const orders = (await safeSelectAll('orders')).filter(o => !o.hidden);
 
     const unified = [
       ...fiches.map(r => ({
