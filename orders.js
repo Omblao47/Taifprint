@@ -12,7 +12,7 @@ export async function render(m) {
   const role = S.profile.role, bid = S.profile.branch_id;
   const can = ['manager', 'production_manager', 'sales'].includes(role), mgr = role === 'manager', hide = role === 'production_manager';
   const R = await Promise.all([
-    sb.from('orders').select('*').order('created_at', { ascending: false }).limit(300),
+    sb.from('orders').select('*').eq('hidden', false).order('created_at', { ascending: false }).limit(300),
     sb.from('customers').select('id,customer_code,name,phone,address,customer_type').order('name'),
     sb.from('order_items').select('id,order_id,line_no,product_name')
   ]);
