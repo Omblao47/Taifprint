@@ -85,7 +85,8 @@ export async function render(m) {
       if (!(geo > REM_PCT)) return { msg: `الفائض ${geo.toFixed(0)}% فقط (ورقة ${sw}×${sl}، قطعة ${ps.w}×${ps.l}، ${pps}/ورقة) — أقل من 25%` };
       const ctx = await loadCtx();
       const best = await calcPieces({ w: sw, l: sl }, ps, Number(oi.quantity || pps), ctx.params);
-      const list = ((best && best.remnant_candidates) || []).map(r => ({ w: r.w, l: r.l, qty: r.qty }));
+      const all = ((best && best.remnant_candidates) || []).map(r => ({ w: r.w, l: r.l, qty: r.qty })).sort((a, b) => b.w * b.l - a.w * a.l);
+      const list = all.slice(0, 1); // الفائض الأكبر فقط
       if (!list.length) return { msg: `الفائض ${geo.toFixed(0)}% لكن لا توجد قطعة قابلة للاستعمال (أصغر من الحد الأدنى)` };
       const r = await sb.rpc('paper_add_remnants', { p_stage: s.id, p_item: itemId, p_list: list });
       if (r.error) return { msg: 'خطأ الفائض: ' + r.error.message };
@@ -121,6 +122,7 @@ export async function render(m) {
   function edit(s, nOnly) {
     const oi = it.find(x => x.id === s.order_item_id) || {};
     const isP = s.production_stages?.code === 'printing' && (s.poste || 1) === 1;
+    const auto = isP && !!oi.paper_item_id && Number(oi.pieces_per_sheet) > 0;
     const cur = asBy[s.id] || [], sel = new Set(cur);
     const lwKey = 'lastw_' + (s.production_stages?.code || '');
     if (!nOnly && !cur.length) { try { JSON.parse(localStorage.getItem(lwKey) || '[]').forEach(id => { if (wk.some(w => w.id === id && w.active)) sel.add(id); }); } catch (e) {} }
@@ -134,9 +136,11 @@ export async function render(m) {
     <input id="e_q" type="number" inputmode="decimal" min="0" value="${s.done_quantity || ''}" placeholder="${t('p_qty')}" style="font-size:24px;font-weight:700;min-height:60px;text-align:center">
     <div style="display:flex;flex-wrap:wrap;gap:8px">${[10, 50, 100, 500, 1000].map(n => `<button type="button" class="chip" data-add="${n}">+${n}</button>`).join('')}${oi.quantity ? `<button type="button" class="chip" id="e_all">${t('p_all')} ${oi.quantity}</button>` : ''}</div>
     ${nOnly ? '<span id="e_d" hidden></span>' : `<button type="button" class="chip ${done ? 'on' : ''}" id="e_d">${t('p_done')}</button>`}
-    ${isP ? `<small ${nOnly && oi.paper_item_id ? 'hidden' : ''}>${t('p_paper')}</small><select id="e_pi" ${nOnly && oi.paper_item_id ? 'hidden' : ''}><option value="">—</option>${pp.map(x => `<option value="${x.id}" ${oi.paper_item_id === x.id ? 'selected' : ''}>${esc(ppLabel(x))}</option>`).join('')}</select>
-    <input id="e_pps" type="number" inputmode="numeric" min="1" step="1" value="${oi.pieces_per_sheet || ''}" placeholder="${t('p_pps')}">
-    <input id="e_wa" type="number" inputmode="numeric" min="0" step="1" placeholder="${t('p_waste')}">` : ''}
+    ${isP ? `<small ${auto ? 'hidden' : ''}>${t('p_paper')}</small><select id="e_pi" ${auto ? 'hidden' : ''}><option value="">—</option>${pp.map(x => `<option value="${x.id}" ${oi.paper_item_id === x.id ? 'selected' : ''}>${esc(ppLabel(x))}</option>`).join('')}</select>
+<input id="e_pps" type="number" inputmode="numeric" min="1" step="1" value="${oi.pieces_per_sheet || ''}" placeholder="${t('p_pps')}" ${auto ? 'hidden' : ''}>
+    <small>${S.lang === 'ar' ? 'الهدر (عدد القطع التالفة)' : 'Gâche (nombre de pièces)'}</small>
+    <input id="e_wa" type="number" inputmode="numeric" min="0" step="1" placeholder="0" style="font-size:20px;min-height:52px;text-align:center">
+    <div id="e_sh" class="muted" style="font-weight:700"></div>` : ''}
     <div class="err" id="e_e" role="alert"></div>
     <div style="position:sticky;bottom:0;background:#fff;padding:8px 0;display:flex;flex-direction:column;gap:8px">
     <button class="btn" id="e_s" style="min-height:56px;font-size:18px">${t('o_save')}</button>
@@ -147,6 +151,10 @@ export async function render(m) {
     const q = x => o.querySelector(x);
     q('#e_c').onclick = close;
     o.querySelectorAll('[data-add]').forEach(b => (b.onclick = () => { q('#e_q').value = Number(q('#e_q').value || 0) + Number(b.dataset.add); }));
+    const upSh = () => { const el = q('#e_sh'); if (!el) return; const pps = Math.floor(Number(q('#e_pps').value || 0)), n = Number(q('#e_q').value || 0) + Math.floor(Number(q('#e_wa').value || 0)); el.textContent = pps > 0 && n > 0 ? (S.lang === 'ar' ? `سيُنقص من المخزون: ${Math.ceil(n / pps)} ورقة` : `Sera déduit du stock : ${Math.ceil(n / pps)} feuilles`) : ''; };
+    ['#e_q', '#e_wa', '#e_pps'].forEach(i => q(i) && q(i).addEventListener('input', upSh));
+    o.querySelectorAll('[data-add],#e_all').forEach(b => b.addEventListener('click', upSh));
+    upSh();
     if (q('#e_all')) q('#e_all').onclick = () => { q('#e_q').value = oi.quantity; };
     if (nOnly || sel.size) setTimeout(() => { try { q('#e_q').focus(); q('#e_q').select(); } catch (e) {} }, 50);
     q('#e_w').onclick = e => { const b = e.target.closest('[data-w]'); if (!b) return; sel.has(b.dataset.w) ? sel.delete(b.dataset.w) : sel.add(b.dataset.w); b.classList.toggle('on'); };
@@ -165,7 +173,11 @@ export async function render(m) {
         const status = nOnly ? s.status : done ? 'completed' : (qn > 0 || sel.size ? 'in_progress' : (s.status === 'completed' ? 'in_progress' : s.status));
         let pick = null;
         if (isP) {
-          pick = { item: q('#e_pi').value, pps: Math.floor(Number(q('#e_pps').value || 0)), waste: Math.floor(Number(q('#e_wa').value || 0)) };
+          const wastePcs = Math.max(0, Math.floor(Number(q('#e_wa').value || 0)));
+          const ppsN = Math.floor(Number(q('#e_pps').value || 0));
+          // الورق المسحوب = (المنجز + الهدر) ÷ القطع في الورقة، مقرَّباً للأعلى
+          const wSheets = ppsN > 0 ? Math.ceil((qn + wastePcs) / ppsN) - Math.ceil(qn / ppsN) : 0;
+          pick = { item: q('#e_pi').value, pps: ppsN, waste: wSheets };
           if (Number(q('#e_q').value || 0) > 0 && status !== 'pending' && (!pick.item || pick.pps < 1)) throw new Error(t('p_needpaper'));
         }
         let note = '';
