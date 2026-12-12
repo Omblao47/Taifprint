@@ -59,7 +59,15 @@ export function solve(RW, RL, pw, pl, g, rot, budget = 600000) {
   }
   let root;
   try { root = f(RW, RL); } catch (e) { exact = false; root = grid(RW, RL) || { n: 0, t: 'e' }; }
-  return { root, exact, f, X, Y, grid, g, oris };
+  const gridAll = (w, l) => {
+    const r = [];
+    for (const [a, b, ro] of oris) {
+      const cols = Math.floor((w + g) / (a + g)), rows = Math.floor((l + g) / (b + g));
+      if (cols * rows > 0) r.push({ n: cols * rows, t: 'g', cols, rows, a, b, r: ro, bw: cols * (a + g) - g, bl: rows * (b + g) - g });
+    }
+    return r;
+  };
+  return { root, exact, f, X, Y, grid, gridAll, g, oris };
 }
 
 function expand(tree, x, y, w, l, g, out) {
@@ -175,14 +183,15 @@ export function plan({ sheet, piece, qty, params, weights, remnants = [] }) {
   addOpt(sol.root);
   const g1 = sol.grid(S.w, S.l); addOpt(g1);
   if (sol.exact) {
-    for (const x of sol.X) { if (x + g >= S.w) break; const A = sol.f(x, S.l), B = sol.f(S.w - x - g, S.l); if (A.n + B.n > 0) addOpt({ n: A.n + B.n, t: 'v', at: x, A, B }); }
-    for (const y of sol.Y) { if (y + g >= S.l) break; const A = sol.f(S.w, y), B = sol.f(S.w, S.l - y - g); if (A.n + B.n > 0) addOpt({ n: A.n + B.n, t: 'h', at: y, A, B }); }
+    const opts = (w, l) => { const o = [sol.f(w, l), ...sol.gridAll(w, l)]; return o.filter((z, i) => z && z.n > 0 && o.findIndex(q => q && q.n === z.n && q.t === z.t && q.r === z.r && q.cols === z.cols && q.rows === z.rows) === i); };
+    for (const x of sol.X) { if (x + g >= S.w) break; for (const A of opts(x, S.l)) for (const B of opts(S.w - x - g, S.l)) if (A.n + B.n > 0) addOpt({ n: A.n + B.n, t: 'v', at: x, A, B }); }
+    for (const y of sol.Y) { if (y + g >= S.l) break; for (const A of opts(S.w, y)) for (const B of opts(S.w, S.l - y - g)) if (A.n + B.n > 0) addOpt({ n: A.n + B.n, t: 'h', at: y, A, B }); }
   }
   if (!out.length) { res.notes.push('piece does not fit the usable area'); res.remnantsUsed = rUse; return res; }
 
   const sheetsFor = n => (need > 0 ? Math.ceil(need / n) : 0);
   const maxN = Math.max(...out.map(o => o.d.n));
-  const A = out.filter(o => o.d.n === maxN).sort((a, b) => a.d.cuts - b.d.cuts || b.d.maxRemnant - a.d.maxRemnant)[0];
+  const A = out.filter(o => o.d.n === maxN).sort((a, b) => b.d.maxRemnant - a.d.maxRemnant || a.d.cuts - b.d.cuts)[0];
   const SA = sheetsFor(A.d.n);
   const same = out.filter(o => sheetsFor(o.d.n) === SA);
 
@@ -223,7 +232,7 @@ export function plan({ sheet, piece, qty, params, weights, remnants = [] }) {
   const minCuts = Math.min(...plans.map(x => x.cuts || 1)) || 1;
   for (const x of plans) {
     const ease = 100 / (x.leaves + (x.mixed ? 1 : 0));
-    x.score = (wts.w_waste * (100 - x.wastePct) + wts.w_remnant * Math.min(100, x.remPct * 2) + wts.w_ease * ease + wts.w_cuts * (100 * minCuts / Math.max(x.cuts, 1))) / 100;
+    x.score = (wts.w_waste * (100 - x.wastePct) + wts.w_remnant * Math.min(100, x.remPct * 2) + 150 * Math.min(100, (x.o.d.maxRemnant / (S.w * S.l)) * 100 * 3) + wts.w_ease * ease + wts.w_cuts * (100 * minCuts / Math.max(x.cuts, 1))) / 100;
   }
   const dedup = [], sigs = new Set();
   for (const x of plans) {
