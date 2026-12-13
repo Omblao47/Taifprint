@@ -1,9 +1,9 @@
 import { sb, S, t, $, esc, addText } from './core.js';
-import { loadCtx, parseSize, calcPieces } from './autoprep.js';
+import { loadCtx, parseSize, calcPieces, findPaperBySheet, matchPapers } from './autoprep.js';
 const REM_PCT = 25;
 addText({
-ar:{p_pending:'بالانتظار',p_in_progress:'قيد العمل',p_completed:'منتهية',p_skipped:'متخطاة',p_nomc:'اختر الآلة',p_workers:'العمال',p_qty:'الكمية المنجزة',p_valid:'تم التحقق (Validation)',p_note:'ملاحظة',p_poste:'إضافة طباعة (تيراج جديد)',p_edit:'تحديث',p_none:'لا توجد طلبيات قيد الإنتاج',p_st:'الحالة',p_paper:'صنف الورق الكبير',p_pps:'عدد القطع في الورقة الكبيرة',p_waste:'هدر وتلف (أوراق)',p_needpaper:'اختر صنف الورق وعدد القطع في الورقة',p_ded:'خُصم من المخزون (أوراق)',p_short:'تنبيه: المخزون ناقص بمقدار',p_ok:'حسناً',p_nedit:'تعديل',p_ipaper:'الورق',p_igr:'الوزن',p_iqty:'العدد',p_isheet:'الورقة الكبيرة',p_ipiece:'القطعة',p_ipps:'القطع في الورقة',p_isheets:'أوراق لازمة',p_isize:'المقاس',p_done:'منجزة',p_sh:'ورقة',p_all:'الكل',p_next:'التالية',p_rem:'أُضيف إلى المخزون فائض',p_fault:'عطل ماكينة'},
-fr:{p_pending:'En attente',p_in_progress:'En cours',p_completed:'Terminée',p_skipped:'Ignorée',p_nomc:'Choisir la machine',p_workers:'Opérateurs',p_qty:'Quantité réalisée',p_valid:'Validation',p_note:'Remarque',p_poste:'Ajouter un tirage',p_edit:'Mettre à jour',p_none:'Aucune commande en production',p_st:'Statut',p_paper:'Papier grand format',p_pps:'Pièces par grande feuille',p_waste:'Gâche (feuilles)',p_needpaper:'Choisissez le papier et le nombre de pièces par feuille',p_ded:'Déduit du stock (feuilles)',p_short:'Alerte : stock insuffisant, manque',p_ok:'OK',p_nedit:'Modifier',p_ipaper:'Papier',p_igr:'Grammage',p_iqty:'Quantité',p_isheet:'Grande feuille',p_ipiece:'Pièce',p_ipps:'Pièces/feuille',p_isheets:'Feuilles nécessaires',p_isize:'Format',p_done:'Terminée',p_sh:'feuilles',p_all:'Tout',p_next:'Suivante',p_rem:'Reste ajouté au stock',p_fault:'Panne machine'}});
+ar:{p_pending:'بالانتظار',p_in_progress:'قيد العمل',p_completed:'منتهية',p_skipped:'متخطاة',p_nomc:'اختر الآلة',p_workers:'العمال',p_qty:'الكمية المنجزة',p_valid:'تم التحقق (Validation)',p_note:'ملاحظة',p_poste:'إضافة طباعة (تيراج جديد)',p_edit:'تحديث',p_none:'لا توجد طلبيات قيد الإنتاج',p_st:'الحالة',p_paper:'صنف الورق الكبير',p_pps:'عدد القطع في الورقة الكبيرة',p_waste:'هدر وتلف (أوراق)',p_needpaper:'اختر صنف الورق وعدد القطع في الورقة',p_ded:'خُصم من المخزون (أوراق)',p_short:'تنبيه: المخزون ناقص بمقدار',p_ok:'حسناً',p_nedit:'تعديل',p_ipaper:'الورق',p_igr:'الوزن',p_iqty:'العدد',p_isheet:'الورقة الكبيرة',p_ipiece:'القطعة',p_ipps:'القطع في الورقة',p_isheets:'أوراق لازمة',p_isize:'المقاس',p_done:'منجزة',p_sh:'ورقة',p_all:'الكل',p_next:'التالية',o_save:'حفظ',o_cancel:'إلغاء',p_nopaper:'لم يُحدَّد الورق في المكتب، فلم يُخصم من المخزون. حدّده في المكتب.',p_rem:'أُضيف إلى المخزون فائض',p_fault:'عطل ماكينة'},
+fr:{p_pending:'En attente',p_in_progress:'En cours',p_completed:'Terminée',p_skipped:'Ignorée',p_nomc:'Choisir la machine',p_workers:'Opérateurs',p_qty:'Quantité réalisée',p_valid:'Validation',p_note:'Remarque',p_poste:'Ajouter un tirage',p_edit:'Mettre à jour',p_none:'Aucune commande en production',p_st:'Statut',p_paper:'Papier grand format',p_pps:'Pièces par grande feuille',p_waste:'Gâche (feuilles)',p_needpaper:'Choisissez le papier et le nombre de pièces par feuille',p_ded:'Déduit du stock (feuilles)',p_short:'Alerte : stock insuffisant, manque',p_ok:'OK',p_nedit:'Modifier',p_ipaper:'Papier',p_igr:'Grammage',p_iqty:'Quantité',p_isheet:'Grande feuille',p_ipiece:'Pièce',p_ipps:'Pièces/feuille',p_isheets:'Feuilles nécessaires',p_isize:'Format',p_done:'Terminée',p_sh:'feuilles',p_all:'Tout',p_next:'Suivante',o_save:'Enregistrer',o_cancel:'Annuler',p_nopaper:'Papier non défini au bureau : stock non déduit.',p_rem:'Reste ajouté au stock',p_fault:'Panne machine'}});
 
 const openSet = new Set();
 const STY = { completed: 'background:#E6F4F1;color:#0B5F58', in_progress: 'background:#E8EEFA;color:#1D4ED8' };
@@ -81,6 +81,23 @@ export async function render(m) {
   m.querySelectorAll('[data-edit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.edit])));
   m.querySelectorAll('[data-nedit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.nedit], true)));
 
+  // الورق يُحدَّد مرة واحدة في المكتب؛ هنا يُستنتج تلقائياً
+  async function resolvePaper(oi) {
+    try {
+      let item = oi.paper_item_id || '';
+      const sw = Number(oi.sheet_w_cm), sl = Number(oi.sheet_l_cm);
+      if (!item && sw > 0 && sl > 0) { const f = findPaperBySheet(oi.paper, oi.grammage, pp, sw, sl); if (f) item = f.id; }
+      if (!item) { const c = matchPapers(oi.paper, oi.grammage, pp); if (c.length === 1) item = c[0].id; }
+      let pps = Math.floor(Number(oi.pieces_per_sheet) || 0);
+      if (item && !pps) {
+        const paper = pp.find(x => x.id === item);
+        const ps = oi.piece_w_cm > 0 && oi.piece_l_cm > 0 ? { w: Number(oi.piece_w_cm), l: Number(oi.piece_l_cm) } : parseSize(oi.size);
+        if (paper && ps) { const ctx = await loadCtx(); const b = await calcPieces({ w: Number(paper.width_cm), l: Number(paper.length_cm) }, ps, Number(oi.quantity || 1), ctx.params); pps = b ? b.pieces_per_sheet : 0; }
+      }
+      return item && pps > 0 ? { item, pps } : null;
+    } catch (e) { console.warn('resolvePaper', e); return null; }
+  }
+
   async function addRemnants(s, oi, itemId, pps) {
     try {
       const paper = pp.find(x => x.id === itemId);
@@ -129,7 +146,6 @@ export async function render(m) {
   function edit(s, nOnly) {
     const oi = it.find(x => x.id === s.order_item_id) || {};
     const isP = s.production_stages?.code === 'printing' && (s.poste || 1) === 1;
-    const auto = isP && !!oi.paper_item_id && Number(oi.pieces_per_sheet) > 0;
     const cur = asBy[s.id] || [], sel = new Set(cur);
     const lwKey = 'lastw_' + (s.production_stages?.code || '');
     if (!nOnly && !cur.length) { try { JSON.parse(localStorage.getItem(lwKey) || '[]').forEach(id => { if (wk.some(w => w.id === id && w.active)) sel.add(id); }); } catch (e) {} }
@@ -143,9 +159,7 @@ export async function render(m) {
     <input id="e_q" type="number" inputmode="decimal" min="0" value="${s.done_quantity || ''}" placeholder="${t('p_qty')}" style="font-size:24px;font-weight:700;min-height:60px;text-align:center">
     <div style="display:flex;flex-wrap:wrap;gap:8px">${[10, 50, 100, 500, 1000].map(n => `<button type="button" class="chip" data-add="${n}">+${n}</button>`).join('')}${oi.quantity ? `<button type="button" class="chip" id="e_all">${t('p_all')} ${oi.quantity}</button>` : ''}</div>
     ${nOnly ? '<span id="e_d" hidden></span>' : `<button type="button" class="chip ${done ? 'on' : ''}" id="e_d">${t('p_done')}</button>`}
-    ${isP ? `<small ${auto ? 'hidden' : ''}>${t('p_paper')}</small><select id="e_pi" ${auto ? 'hidden' : ''}><option value="">—</option>${pp.map(x => `<option value="${x.id}" ${oi.paper_item_id === x.id ? 'selected' : ''}>${esc(ppLabel(x))}</option>`).join('')}</select>
-<input id="e_pps" type="number" inputmode="numeric" min="1" step="1" value="${oi.pieces_per_sheet || ''}" placeholder="${t('p_pps')}" ${auto ? 'hidden' : ''}>
-    <small>${S.lang === 'ar' ? 'الهدر (عدد القطع التالفة)' : 'Gâche (nombre de pièces)'}</small>
+    ${isP ? `<small>${S.lang === 'ar' ? 'الهدر (عدد القطع التالفة)' : 'Gâche (nombre de pièces)'}</small>
     <input id="e_wa" type="number" inputmode="numeric" min="0" step="1" placeholder="0" style="font-size:20px;min-height:52px;text-align:center">
     <div id="e_sh" class="muted" style="font-weight:700"></div>` : ''}
     <div class="err" id="e_e" role="alert"></div>
@@ -158,8 +172,8 @@ export async function render(m) {
     const q = x => o.querySelector(x);
     q('#e_c').onclick = close;
     o.querySelectorAll('[data-add]').forEach(b => (b.onclick = () => { q('#e_q').value = Number(q('#e_q').value || 0) + Number(b.dataset.add); }));
-    const upSh = () => { const el = q('#e_sh'); if (!el) return; const pps = Math.floor(Number(q('#e_pps').value || 0)), n = Number(q('#e_q').value || 0) + Math.floor(Number(q('#e_wa').value || 0)); el.textContent = pps > 0 && n > 0 ? (S.lang === 'ar' ? `سيُنقص من المخزون: ${Math.ceil(n / pps)} ورقة` : `Sera déduit du stock : ${Math.ceil(n / pps)} feuilles`) : ''; };
-    ['#e_q', '#e_wa', '#e_pps'].forEach(i => q(i) && q(i).addEventListener('input', upSh));
+    const upSh = () => { const el = q('#e_sh'); if (!el) return; const pps = Math.floor(Number(oi.pieces_per_sheet) || 0), n = Number(q('#e_q').value || 0) + Math.floor(Number(q('#e_wa').value || 0)); el.textContent = pps > 0 && n > 0 ? (S.lang === 'ar' ? `سيُنقص من المخزون: ${Math.ceil(n / pps)} ورقة` : `Sera déduit du stock : ${Math.ceil(n / pps)} feuilles`) : ''; };
+    ['#e_q', '#e_wa'].forEach(i => q(i) && q(i).addEventListener('input', upSh));
     o.querySelectorAll('[data-add],#e_all').forEach(b => b.addEventListener('click', upSh));
     upSh();
     if (q('#e_all')) q('#e_all').onclick = () => { q('#e_q').value = oi.quantity; };
@@ -181,11 +195,12 @@ export async function render(m) {
         let pick = null;
         if (isP) {
           const wastePcs = Math.max(0, Math.floor(Number(q('#e_wa').value || 0)));
-          const ppsN = Math.floor(Number(q('#e_pps').value || 0));
-          // الورق المسحوب = (المنجز + الهدر) ÷ القطع في الورقة، مقرَّباً للأعلى
-          const wSheets = ppsN > 0 ? Math.ceil((qn + wastePcs) / ppsN) - Math.ceil(qn / ppsN) : 0;
-          pick = { item: q('#e_pi').value, pps: ppsN, waste: wSheets };
-          if (Number(q('#e_q').value || 0) > 0 && status !== 'pending' && (!pick.item || pick.pps < 1)) throw new Error(t('p_needpaper'));
+          const rs = await resolvePaper(oi);
+          if (rs) {
+            // الورق المسحوب = (المنجز + الهدر) ÷ القطع في الورقة، مقرَّباً للأعلى
+            const wSheets = Math.ceil((qn + wastePcs) / rs.pps) - Math.ceil(qn / rs.pps);
+            pick = { item: rs.item, pps: rs.pps, waste: wSheets };
+          } else if (qn > 0) pick = { none: true };
         }
         let note = '';
         const upd = { status, done_quantity: qn };
@@ -193,6 +208,7 @@ export async function render(m) {
         if (status === 'completed') { upd.finished_at = now; if (!s.started_at) upd.started_at = now; }
         const r1 = await sb.from('order_item_stages').update(upd).eq('id', s.id);
         if (r1.error) throw r1.error;
+        if (pick && pick.none) note = { text: t('p_nopaper'), red: true };
         if (pick && pick.item && pick.pps >= 1 && upd.done_quantity > 0) {
           const rr = await sb.rpc('paper_auto_deduct', { p_stage: s.id, p_item: pick.item, p_pps: pick.pps, p_waste: Math.max(0, pick.waste) });
           if (rr.error) throw rr.error;
