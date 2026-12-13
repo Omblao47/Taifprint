@@ -33,8 +33,15 @@ export async function render(m) {
   const nmx = ps => (S.lang === 'ar' ? ps?.name_ar : ps?.name_fr) || '';
   const label = s => (s.production_stages?.code === 'printing' ? (S.lang === 'ar' ? `${nmx(s.production_stages)} ${s.poste || 1}` : `${nmx(s.production_stages)} · Tirage ${s.poste || 1}`) : nmx(s.production_stages));
   const prog = items => {
-    const all = items.flatMap(i => stBy[i.id] || []).filter(s => s.status !== 'skipped');
-    return all.length ? Math.round(all.filter(s => s.status === 'completed').length / all.length * 100) : 0;
+    // التقدم = كل المراحل؛ المرحلة المنتهية 100%، والجارية بحسب الكمية المنجزة من كمية البند
+    let sum = 0, n = 0;
+    for (const i of items) for (const s of (stBy[i.id] || [])) {
+      if (s.status === 'skipped') continue;
+      n++;
+      if (s.status === 'completed') sum += 1;
+      else if (Number(s.done_quantity) > 0 && Number(i.quantity) > 0) sum += Math.min(0.99, Number(s.done_quantity) / Number(i.quantity));
+    }
+    return n ? Math.round(sum / n * 100) : 0;
   };
 
   const stageRow = (s, isNext) => {
@@ -170,7 +177,7 @@ export async function render(m) {
       const btn = q('#e_s'); btn.disabled = true;
       try {
         const qn = Number(q('#e_q').value || 0), now = new Date().toISOString();
-        const status = nOnly ? s.status : done ? 'completed' : (qn > 0 || sel.size ? 'in_progress' : (s.status === 'completed' ? 'in_progress' : s.status));
+        const status = nOnly ? (s.status === 'pending' && qn > 0 ? 'in_progress' : s.status) : done ? 'completed' : (qn > 0 || sel.size ? 'in_progress' : (s.status === 'completed' ? 'in_progress' : s.status));
         let pick = null;
         if (isP) {
           const wastePcs = Math.max(0, Math.floor(Number(q('#e_wa').value || 0)));
