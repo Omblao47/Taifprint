@@ -1,5 +1,5 @@
 import { sb, S, t, $, esc, addText } from './core.js';
-import { loadCtx, prepItem, calcPieces, findPaperBySheet } from './autoprep.js';
+import { loadCtx, prepItem, calcPieces, findPaperBySheet, matchPapers } from './autoprep.js';
 addText({
 ar:{f_none:'لا توجد طلبيات في المكتب',f_pending:'لم تبدأ',f_in_progress:'جارية',f_completed:'منتهية',f_feas:'قص الورق الكبير',f_info:'الورق',f_sw:'عرض الورقة الكبيرة (سم)',f_sl:'طول الورقة الكبيرة (سم)',f_pw:'عرض القطعة (سم)',f_pl:'طول القطعة (سم)',f_pps:'عدد القطع في الورقة الكبيرة',f_calc:'احسب تلقائياً',f_save:'حفظ',f_res:'القطع في الورقة',f_sheets:'أوراق لازمة',f_waste:'هدر',f_saved:'تم الحفظ',f_needall:'أدخل مقاس الورقة الكبيرة ومقاس القطعة',f_calcerr:'تعذّر الحساب',f_send:'إرسال إلى الإنتاج',f_force:'تأكيد الإرسال رغم ذلك',f_unfin:'مراحل لم تكتمل:',f_qty:'الكمية',f_settings:'إعدادات القص',f_warn20:'⚠ الهدر أكبر من 20%',f_report:'دراسة الجدوى — إرسال واتساب'},
 fr:{f_none:'Aucune commande au bureau',f_pending:'Non commencée',f_in_progress:'En cours',f_completed:'Terminée',f_feas:'Coupe du grand papier',f_info:'Papier',f_sw:'Largeur grande feuille (cm)',f_sl:'Longueur grande feuille (cm)',f_pw:'Largeur pièce (cm)',f_pl:'Longueur pièce (cm)',f_pps:'Pièces par grande feuille',f_calc:'Calculer',f_save:'Enregistrer',f_res:'Pièces par feuille',f_sheets:'Feuilles nécessaires',f_waste:'Chute',f_saved:'Enregistré',f_needall:'Saisissez la grande feuille et la pièce',f_calcerr:'Calcul impossible',f_send:'Envoyer en production',f_force:'Envoyer quand même',f_unfin:'Étapes non terminées :',f_qty:'Quantité',f_settings:'Réglages de coupe',f_warn20:'⚠ Chute supérieure à 20 %',f_report:'Étude de faisabilité — WhatsApp'}});
@@ -42,7 +42,7 @@ export async function render(m) {
     return `<div class="card f" data-item="${i.id}"><b>${esc(i.product_name)}</b> <small>· ${t('f_qty')}: ${i.quantity}${info ? ' · ' + esc(info) : ''}</small>
     ${ss.map(stageRow).join('')}
     <b style="margin-top:6px">${t('f_feas')}</b>
-    <div class="grid"><select data-pt aria-label="paper type"></select><select data-gs aria-label="grammage"></select></div>
+    <div class="grid" data-sel><select data-pt aria-label="paper type"></select><select data-gs aria-label="grammage"></select></div>
     <div data-sizes class="f"></div>
     <div class="grid"><label><small>${t('f_sw')}</small><input data-k="sw" type="number" inputmode="decimal" step="any" min="0" value="${i.sheet_w_cm ?? ''}"></label><label><small>${t('f_sl')}</small><input data-k="sl" type="number" inputmode="decimal" step="any" min="0" value="${i.sheet_l_cm ?? ''}"></label></div>
     <div class="grid"><label><small>${t('f_pw')}</small><input data-k="pw" type="number" inputmode="decimal" step="any" min="0" value="${i.piece_w_cm ?? ''}"></label><label><small>${t('f_pl')}</small><input data-k="pl" type="number" inputmode="decimal" step="any" min="0" value="${i.piece_l_cm ?? ''}"></label></div>
@@ -83,9 +83,11 @@ export async function render(m) {
   async function fillSizes(c) {
     const i = its.find(x => x.id === c.dataset.item), sel = c.querySelector('[data-pt]'), gsel = c.querySelector('[data-gs]'), box = c.querySelector('[data-sizes]');
     const tp = sel.value, gs = gsel.value;
-    if (!tp || !gs) { box.innerHTML = ''; return; }
+    const auto = matchPapers(i.paper, i.grammage, ctx.papers);
+    c.querySelector('[data-sel]').style.display = auto.length ? 'none' : '';
+    if (!auto.length && (!tp || !gs)) { box.innerHTML = `<div class="muted">${ar ? 'لم أجد هذا الورق في المخزون، اختر النوع والوزن' : 'Papier introuvable en stock : choisissez type et grammage'}</div>`; return; }
     const pw = num(c, 'pw'), pl = num(c, 'pl'), q = Number(i.quantity);
-    const list = ctx.papers.filter(p => pnm(p) === tp && String(p.gsm) === gs);
+    const list = auto.length ? auto : ctx.papers.filter(p => pnm(p) === tp && String(p.gsm) === gs);
     const rows = [];
     for (const p of list) {
       let pps = 0;
@@ -99,7 +101,8 @@ export async function render(m) {
     box.innerHTML = rows.map(r => {
       const p = r.p, need = r.pps > 0 ? Math.ceil(q / r.pps) : 0, short = r.pps > 0 && Number(p.sheets_on_hand) < need;
       const line = `${Number(p.width_cm)}×${Number(p.length_cm)}${r.pps > 0 ? ` · ${r.pps}/${ar ? 'ورقة' : 'feuille'} · ${ar ? 'هدر' : 'chute'} ${r.w.toFixed(1)}%` : (pw > 0 && pl > 0 ? ` · ${ar ? 'القطعة لا تتسع' : 'ne rentre pas'}` : '')} · ${ar ? 'مخزون' : 'stock'} ${p.sheets_on_hand}${short ? ' ⚠' : ''}`;
-      return `<button type="button" class="btn ${p.id === bestId ? '' : 'out'}" data-pick="${p.id}" data-pps="${r.pps}" style="min-height:52px;text-align:start">${p.id === bestId ? (ar ? '⭐ الأقل هدراً · ' : '⭐ Moins de chute · ') : ''}${esc(line)}</button>`;
+      const rem = /\((فائض|reste)\)/i.test(`${p.name_ar || ''} ${p.name_fr || ''}`);
+      return `<button type="button" class="btn ${p.id === bestId ? '' : 'out'}" data-pick="${p.id}" data-pps="${r.pps}" style="min-height:52px;text-align:start">${p.id === bestId ? (ar ? '⭐ الأقل هدراً · ' : '⭐ Moins de chute · ') : ''}${rem ? '♻ ' : ''}${esc(line)}</button>`;
     }).join('') || `<div class="muted">${ar ? 'لا توجد مقاسات' : 'Aucun format'}</div>`;
     box.querySelectorAll('[data-pick]').forEach(b => (b.onclick = () => {
       const p = ctx.papers.find(x => x.id === b.dataset.pick);
@@ -108,6 +111,8 @@ export async function render(m) {
       if (Number(b.dataset.pps) > 0) { val(c, 'pps').value = b.dataset.pps; c.querySelector('[data-res]').textContent = resLine(i, Number(p.width_cm), Number(p.length_cm), pw, pl, Number(b.dataset.pps), q); }
       box.querySelectorAll('[data-pick]').forEach(x => (x.style.outline = x === b ? '3px solid var(--blue, #1d7fe0)' : ''));
     }));
+    // لم يُحدَّد مقاس بعد: اقترح الأفضل تلقائياً (يبقى لك التغيير والحفظ)
+    if (bestId && !(num(c, 'sw') > 0) && !c.dataset.auto) { c.dataset.auto = '1'; const bb = box.querySelector(`[data-pick="${bestId}"]`); if (bb) bb.click(); }
   }
   function fillGs(c, keepGs) {
     const tp = c.querySelector('[data-pt]').value, g = c.querySelector('[data-gs]');
