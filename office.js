@@ -42,6 +42,8 @@ export async function render(m) {
     return `<div class="card f" data-item="${i.id}"><b>${esc(i.product_name)}</b> <small>· ${t('f_qty')}: ${i.quantity}${info ? ' · ' + esc(info) : ''}</small>
     ${ss.map(stageRow).join('')}
     <b style="margin-top:6px">${t('f_feas')}</b>
+    <div class="grid"><select data-pt aria-label="paper type"></select><select data-gs aria-label="grammage"></select></div>
+    <div data-sizes class="f"></div>
     <div class="grid"><label><small>${t('f_sw')}</small><input data-k="sw" type="number" inputmode="decimal" step="any" min="0" value="${i.sheet_w_cm ?? ''}"></label><label><small>${t('f_sl')}</small><input data-k="sl" type="number" inputmode="decimal" step="any" min="0" value="${i.sheet_l_cm ?? ''}"></label></div>
     <div class="grid"><label><small>${t('f_pw')}</small><input data-k="pw" type="number" inputmode="decimal" step="any" min="0" value="${i.piece_w_cm ?? ''}"></label><label><small>${t('f_pl')}</small><input data-k="pl" type="number" inputmode="decimal" step="any" min="0" value="${i.piece_l_cm ?? ''}"></label></div>
     <div class="grid"><label><small>${t('f_pps')}</small><input data-k="pps" type="number" inputmode="numeric" min="1" step="1" value="${i.pieces_per_sheet ?? ''}"></label><button class="btn out" data-calc="${i.id}" style="align-self:end">${t('f_calc')}</button></div>
@@ -71,6 +73,61 @@ export async function render(m) {
   }));
   const val = (c, k) => c.querySelector(`[data-k=${k}]`);
   const num = (c, k) => (val(c, k).value === '' ? null : Number(val(c, k).value));
+
+  // ===== اختيار الورق من المخزون: النوع ← الوزن ← المقاسات (الأقل هدراً أولاً) =====
+  const ar = S.lang === 'ar';
+  const pnm = p => (ar ? p.name_ar : p.name_fr) || p.name_ar || '';
+  const typeKeys = [...new Set(ctx.papers.map(pnm))];
+  const norm0 = x => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const guessType = i => typeKeys.find(k => norm0(i.paper) && (norm0(k) === norm0(i.paper) || norm0(k).includes(norm0(i.paper)) || norm0(i.paper).includes(norm0(k)))) || '';
+  async function fillSizes(c) {
+    const i = its.find(x => x.id === c.dataset.item), sel = c.querySelector('[data-pt]'), gsel = c.querySelector('[data-gs]'), box = c.querySelector('[data-sizes]');
+    const tp = sel.value, gs = gsel.value;
+    if (!tp || !gs) { box.innerHTML = ''; return; }
+    const pw = num(c, 'pw'), pl = num(c, 'pl'), q = Number(i.quantity);
+    const list = ctx.papers.filter(p => pnm(p) === tp && String(p.gsm) === gs);
+    const rows = [];
+    for (const p of list) {
+      let pps = 0;
+      if (pw > 0 && pl > 0) { try { const b = await calcPieces({ w: Number(p.width_cm), l: Number(p.length_cm) }, { w: pw, l: pl }, q, ctx.params); pps = b ? b.pieces_per_sheet : 0; } catch (e) {} }
+      rows.push({ p, pps, w: pps > 0 ? wasteOf(Number(p.width_cm), Number(p.length_cm), pw, pl, pps) : null });
+    }
+    const ok = rows.filter(r => r.pps > 0);
+    ok.sort((a, b) => a.w - b.w);
+    const bestId = ok.length ? ok[0].p.id : null;
+    rows.sort((a, b) => (a.pps > 0 ? 0 : 1) - (b.pps > 0 ? 0 : 1) || (a.w ?? 0) - (b.w ?? 0));
+    box.innerHTML = rows.map(r => {
+      const p = r.p, need = r.pps > 0 ? Math.ceil(q / r.pps) : 0, short = r.pps > 0 && Number(p.sheets_on_hand) < need;
+      const line = `${Number(p.width_cm)}×${Number(p.length_cm)}${r.pps > 0 ? ` · ${r.pps}/${ar ? 'ورقة' : 'feuille'} · ${ar ? 'هدر' : 'chute'} ${r.w.toFixed(1)}%` : (pw > 0 && pl > 0 ? ` · ${ar ? 'القطعة لا تتسع' : 'ne rentre pas'}` : '')} · ${ar ? 'مخزون' : 'stock'} ${p.sheets_on_hand}${short ? ' ⚠' : ''}`;
+      return `<button type="button" class="btn ${p.id === bestId ? '' : 'out'}" data-pick="${p.id}" data-pps="${r.pps}" style="min-height:52px;text-align:start">${p.id === bestId ? (ar ? '⭐ الأقل هدراً · ' : '⭐ Moins de chute · ') : ''}${esc(line)}</button>`;
+    }).join('') || `<div class="muted">${ar ? 'لا توجد مقاسات' : 'Aucun format'}</div>`;
+    box.querySelectorAll('[data-pick]').forEach(b => (b.onclick = () => {
+      const p = ctx.papers.find(x => x.id === b.dataset.pick);
+      val(c, 'sw').value = Number(p.width_cm); val(c, 'sl').value = Number(p.length_cm);
+      c.dataset.pid = p.id;
+      if (Number(b.dataset.pps) > 0) { val(c, 'pps').value = b.dataset.pps; c.querySelector('[data-res]').textContent = resLine(i, Number(p.width_cm), Number(p.length_cm), pw, pl, Number(b.dataset.pps), q); }
+      box.querySelectorAll('[data-pick]').forEach(x => (x.style.outline = x === b ? '3px solid var(--blue, #1d7fe0)' : ''));
+    }));
+  }
+  function fillGs(c, keepGs) {
+    const tp = c.querySelector('[data-pt]').value, g = c.querySelector('[data-gs]');
+    const gs = [...new Set(ctx.papers.filter(p => pnm(p) === tp).map(p => p.gsm))].sort((a, b) => a - b);
+    const i = its.find(x => x.id === c.dataset.item), want = String(keepGs ?? '');
+    g.innerHTML = `<option value="">${ar ? 'الوزن' : 'Grammage'}</option>` + gs.map(x => `<option value="${x}" ${String(x) === want ? 'selected' : ''}>${x} g</option>`).join('');
+    if (!g.value && gs.length === 1) g.value = String(gs[0]);
+  }
+  m.querySelectorAll('[data-item]').forEach(c => {
+    const i = its.find(x => x.id === c.dataset.item), sel = c.querySelector('[data-pt]');
+    if (!sel || !i) return;
+    const g0 = guessType(i);
+    sel.innerHTML = `<option value="">${ar ? 'نوع الورق' : 'Type de papier'}</option>` + typeKeys.map(k => `<option value="${esc(k)}" ${k === g0 ? 'selected' : ''}>${esc(k)}</option>`).join('');
+    fillGs(c, i.grammage);
+    sel.onchange = () => { fillGs(c); fillSizes(c); };
+    c.querySelector('[data-gs]').onchange = () => fillSizes(c);
+    ['pw', 'pl'].forEach(k => (val(c, k).onchange = () => fillSizes(c)));
+    ['sw', 'sl'].forEach(k => (val(c, k).oninput = () => { delete c.dataset.pid; }));
+    fillSizes(c);
+  });
   m.querySelectorAll('[data-calc]').forEach(b => (b.onclick = async () => {
     const c = b.closest('[data-item]'), i = its.find(x => x.id === b.dataset.calc), e = c.querySelector('[data-e]'), r = c.querySelector('[data-res]');
     e.textContent = '';
@@ -87,7 +144,7 @@ export async function render(m) {
     const c = b.closest('[data-item]'), e = c.querySelector('[data-e]'), i = its.find(x => x.id === b.dataset.fs);
     const sw = num(c, 'sw'), sl = num(c, 'sl');
     const found = sw > 0 && sl > 0 ? findPaperBySheet(i.paper, i.grammage, ctx.papers, sw, sl) : null;
-    const upd = { sheet_w_cm: sw, sheet_l_cm: sl, piece_w_cm: num(c, 'pw'), piece_l_cm: num(c, 'pl'), pieces_per_sheet: num(c, 'pps') === null ? null : Math.floor(num(c, 'pps')), paper_item_id: found ? found.id : i.paper_item_id || null };
+    const upd = { sheet_w_cm: sw, sheet_l_cm: sl, piece_w_cm: num(c, 'pw'), piece_l_cm: num(c, 'pl'), pieces_per_sheet: num(c, 'pps') === null ? null : Math.floor(num(c, 'pps')), paper_item_id: (() => { const ch = ctx.papers.find(x => x.id === c.dataset.pid); return ch && Number(ch.width_cm) === sw && Number(ch.length_cm) === sl ? ch.id : (found ? found.id : i.paper_item_id || null); })() };
     const { error } = await sb.from('order_items').update(upd).eq('id', b.dataset.fs);
     e.textContent = error ? t('err') + ': ' + error.message : t('f_saved');
     if (!error) c.querySelector('[data-res]').textContent = resLine(i, sw, sl, num(c, 'pw'), num(c, 'pl'), num(c, 'pps'), Number(i.quantity));
