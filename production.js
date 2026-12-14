@@ -1,4 +1,5 @@
 import { sb, S, t, $, esc, addText } from './core.js';
+import { waBtn, waIcon } from './waicon.js';
 import { loadCtx, parseSize, calcPieces, findPaperBySheet, matchPapers } from './autoprep.js';
 const REM_PCT = 25;
 addText({
@@ -73,7 +74,7 @@ export async function render(m) {
     <div class="row" style="border:0;padding:0"><b>${esc(names)}</b><span class="badge ${late ? 'late' : ''}" style="border:2px solid ${dueCol(o)}">${esc(o.due_date || '—')}</span></div>
     ${hide ? '' : `<small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cusN[o.customer_id] || '')}</small>`}
     <div style="display:flex;align-items:center;gap:10px"><div style="flex:1;height:8px;background:#E3E8F0;border-radius:4px"><div style="width:${p}%;height:8px;background:var(--green);border-radius:4px"></div></div><b>${p}%</b></div></summary>
-    ${items.map(itemBlock).join('')}${hide ? '' : (() => { const L = items.flatMap(i => (stBy[i.id] || []).filter(x => x.status !== 'skipped' && x.production_stages?.code !== 'delivery')); return L.length && L.every(x => x.status === 'completed') ? `<button class="btn" data-wa="${o.id}" style="min-height:56px;font-size:17px;margin-top:10px;background:#1FA855;border-color:#1FA855">📲 ${S.lang === 'ar' ? 'إرسال إشعار واتساب: الطلبية جاهزة' : 'WhatsApp : commande prête'}</button>` : ''; })()}</details>`;
+    ${items.map(itemBlock).join('')}${hide ? '' : (() => { const L = items.flatMap(i => (stBy[i.id] || []).filter(x => x.status !== 'skipped' && x.production_stages?.code !== 'delivery')); return L.length && L.every(x => x.status === 'completed') ? waBtn(`data-wa="${o.id}"`) : ''; })()}</details>`;
   };
 
   const todayView = () => {
@@ -197,4 +198,116 @@ export async function render(m) {
     d.innerHTML = `<div class="card f" style="width:100%;max-width:420px;max-height:85vh;overflow:auto"><b>${S.lang === 'ar' ? 'اختر مقاس الورق الكبير (مرة واحدة لهذه الطلبية)' : 'Choisissez la grande feuille (une seule fois)'}</b>${choices.map((c, k) => `<button class="btn ${k ? 'out' : ''}" data-k="${k}" style="min-height:52px;text-align:start">${k === 0 ? '⭐ ' : (k + 1) + '. '}${Number(c.p.width_cm)}×${Number(c.p.length_cm)} · ${c.pps}/${S.lang === 'ar' ? 'ورقة' : 'feuille'} · ${S.lang === 'ar' ? 'هدر' : 'chute'} ${c.waste.toFixed(1)}% · ${S.lang === 'ar' ? 'مخزون' : 'stock'} ${Number(c.p.sheets_on_hand)}${Number(c.p.sheets_on_hand) <= 0 ? ' ⚠' : ''}</button>`).join('')}<button class="btn out" id="ch_x">${t('o_cancel')}</button></div>`;
     document.body.appendChild(d);
     d.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => { d.remove(); res(choices[Number(b.dataset.k)]); }));
-    d.querySelector('#ch_x').onclick = () => {
+    d.querySelector('#ch_x').onclick = () => { d.remove(); res(null); };
+  });
+
+  function edit(s, nOnly, finish) {
+    const oi = it.find(x => x.id === s.order_item_id) || {};
+    const isP = s.production_stages?.code === 'printing' && (s.poste || 1) === 1;
+    const cur = asBy[s.id] || [], sel = new Set(cur);
+    const lwKey = 'lastw_' + (s.production_stages?.code || '');
+    if (!nOnly && !cur.length) { try { JSON.parse(localStorage.getItem(lwKey) || '[]').forEach(id => { if (wk.some(w => w.id === id && w.active)) sel.add(id); }); } catch (e) {} }
+    let done = s.status === 'completed' || Boolean(finish);
+    const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:50';
+    o.innerHTML = `<div class="card f" style="width:100%;max-width:720px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0">
+    <b>${esc(label(s))}</b>
+    ${nOnly ? '<div id="e_w" hidden></div>' : `<small>${t('p_workers')}</small>
+    <div id="e_w" style="display:flex;flex-wrap:wrap;gap:6px">${wk.filter(w => w.active || sel.has(w.id)).map(w => `<button type="button" class="chip ${sel.has(w.id) ? 'on' : ''}" data-w="${w.id}">${esc(w.full_name)}</button>`).join('')}</div>`}
+    <input id="e_q" type="number" inputmode="decimal" min="0" value="${s.done_quantity || (finish ? oi.quantity || '' : '') || ''}" placeholder="${t('p_qty')}" style="font-size:24px;font-weight:700;min-height:60px;text-align:center">
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${[10, 50, 100, 500, 1000].map(n => `<button type="button" class="chip" data-add="${n}">+${n}</button>`).join('')}${oi.quantity ? `<button type="button" class="chip" id="e_all">${t('p_all')} ${oi.quantity}</button>` : ''}</div>
+    ${nOnly ? '<span id="e_d" hidden></span>' : `<button type="button" class="chip ${done ? 'on' : ''}" id="e_d">${t('p_done')}</button>`}
+    ${isP ? `<small>${S.lang === 'ar' ? 'الهدر (عدد القطع التالفة)' : 'Gâche (nombre de pièces)'}</small>
+    <input id="e_wa" type="number" inputmode="numeric" min="0" step="1" placeholder="0" style="font-size:20px;min-height:52px;text-align:center">
+    <div id="e_sh" class="muted" style="font-weight:700"></div>` : ''}
+    <div class="err" id="e_e" role="alert"></div>
+    <div style="position:sticky;bottom:0;background:#fff;padding:8px 0;display:flex;flex-direction:column;gap:8px">
+    <button class="btn" id="e_s" style="min-height:56px;font-size:18px">${t('o_save')}</button>
+    ${!nOnly && s.production_stages?.code === 'printing' ? `<button class="btn out" id="e_p">${t('p_poste')}</button>` : ''}
+    <button class="btn out" id="e_c" style="min-height:52px">${t('o_cancel')}</button></div></div>`;
+    document.body.appendChild(o);
+    const close = () => o.remove();
+    const q = x => o.querySelector(x);
+    q('#e_c').onclick = close;
+    o.querySelectorAll('[data-add]').forEach(b => (b.onclick = () => { q('#e_q').value = Number(q('#e_q').value || 0) + Number(b.dataset.add); }));
+    const upSh = () => { const el = q('#e_sh'); if (!el) return; const pps = Math.floor(Number(oi.pieces_per_sheet) || 0), n = Number(q('#e_q').value || 0) + Math.floor(Number(q('#e_wa').value || 0)); el.textContent = pps > 0 && n > 0 ? (S.lang === 'ar' ? `سيُنقص من المخزون: ${Math.ceil(n / pps)} ورقة` : `Sera déduit du stock : ${Math.ceil(n / pps)} feuilles`) : ''; };
+    ['#e_q', '#e_wa'].forEach(i => q(i) && q(i).addEventListener('input', upSh));
+    o.querySelectorAll('[data-add],#e_all').forEach(b => b.addEventListener('click', upSh));
+    upSh();
+    if (q('#e_all')) q('#e_all').onclick = () => { q('#e_q').value = oi.quantity; };
+    if (nOnly || sel.size) setTimeout(() => { try { q('#e_q').focus(); q('#e_q').select(); } catch (e) {} }, 50);
+    q('#e_w').onclick = e => { const b = e.target.closest('[data-w]'); if (!b) return; sel.has(b.dataset.w) ? sel.delete(b.dataset.w) : sel.add(b.dataset.w); b.classList.toggle('on'); };
+    q('#e_d').onclick = e => { done = !done; e.target.classList.toggle('on', done); };
+    if (q('#e_p')) q('#e_p').onclick = async () => {
+      const max = Math.max(...(stBy[s.order_item_id] || []).filter(x => x.stage_id === s.stage_id).map(x => x.poste || 0), 0);
+      const { error } = await sb.from('order_item_stages').insert({ branch_id: bid, order_item_id: s.order_item_id, stage_id: s.stage_id, sort_order: s.sort_order, poste: max + 1 });
+      if (error) return (q('#e_e').textContent = t('err') + ': ' + error.message);
+      openSet.add(ordOf[s.order_item_id]); close(); render(m);
+    };
+    q('#e_s').onclick = async () => {
+      const err = x => (q('#e_e').textContent = x);
+      const btn = q('#e_s'); btn.disabled = true;
+      try {
+        const qn = Number(q('#e_q').value || 0), now = new Date().toISOString();
+        const full = qn > 0 && Number(oi.quantity) > 0 && qn >= Number(oi.quantity);
+        const status = full ? 'completed' : nOnly ? (s.status === 'pending' && qn > 0 ? 'in_progress' : s.status) : done ? 'completed' : (qn > 0 || sel.size ? 'in_progress' : (s.status === 'completed' ? 'in_progress' : s.status));
+        let pick = null;
+        if (isP) {
+          const wastePcs = Math.max(0, Math.floor(Number(q('#e_wa').value || 0)));
+          let rs = await resolvePaper(oi);
+          if (rs && rs.choices) {
+            const ch = await chooseSheet(rs.choices, oi);
+            if (!ch) { btn.disabled = false; return; }
+            const up = { paper_item_id: ch.p.id, sheet_w_cm: Number(ch.p.width_cm), sheet_l_cm: Number(ch.p.length_cm), pieces_per_sheet: ch.pps };
+            const ru = await sb.from('order_items').update(up).eq('id', oi.id);
+            if (ru.error) throw ru.error;
+            Object.assign(oi, up);
+            rs = { item: ch.p.id, pps: ch.pps };
+          }
+          if (rs) {
+            // الورق المسحوب = (المنجز + الهدر) ÷ القطع في الورقة، مقرَّباً للأعلى
+            const wSheets = Math.ceil((qn + wastePcs) / rs.pps) - Math.ceil(qn / rs.pps);
+            pick = { item: rs.item, pps: rs.pps, waste: wSheets };
+          } else if (qn > 0) pick = { none: true };
+        }
+        let note = '';
+        const upd = { status, done_quantity: qn };
+        if (status === 'in_progress' && !s.started_at) upd.started_at = now;
+        if (status === 'completed') { upd.finished_at = now; if (!s.started_at) upd.started_at = now; }
+        const r1 = await sb.from('order_item_stages').update(upd).eq('id', s.id);
+        if (r1.error) throw r1.error;
+        if (pick && pick.none) note = { text: t('p_nopaper'), red: true };
+        if (pick && pick.item && pick.pps >= 1 && upd.done_quantity > 0) {
+          const rr = await sb.rpc('paper_auto_deduct', { p_stage: s.id, p_item: pick.item, p_pps: pick.pps, p_waste: Math.max(0, pick.waste) });
+          if (rr.error) {
+            if (/insufficient stock/i.test(rr.error.message || '')) { note = { text: (S.lang === 'ar' ? 'المخزون لا يكفي: لم يُخصم شيء. أضف كمية أو اجرِ جرداً ثم أعد التسجيل' : 'Stock insuffisant : rien n’a été déduit. Ajoutez du papier puis réenregistrez'), red: true }; pick = null; }
+            else throw rr.error;
+          }
+          const d = rr.error ? {} : (rr.data || {});
+          if (d.deducted > 0) note += `${t('p_ded')}: ${d.deducted}`;
+          if (d.short > 0) note += `${note ? '<br>' : ''}${t('p_short')} ${d.short} ${t('p_sh')}`;
+          const ad = pick ? await addRemnants(s, oi, pick.item, pick.pps) : null;
+          if (ad) note += `${note ? '<br>' : ''}${ad.msg ? '♻ ' + ad.msg : '♻ ' + t('p_rem') + ': ' + (ad.items || []).map(x => `${x.w}×${x.l} (${x.qty})`).join('، ')}`;
+          if (pick) note = { text: note, red: d.short > 0 };
+        }
+        const ev = [];
+        if (status !== s.status && status === 'in_progress') ev.push({ event_type: 'started' });
+        if (status !== s.status && status === 'completed') ev.push({ event_type: 'completed' });
+        if ([...sel].sort().join() !== [...cur].sort().join()) {
+          const d = await sb.from('stage_assignments').delete().eq('item_stage_id', s.id);
+          if (d.error) throw d.error;
+          if (sel.size) { const i = await sb.from('stage_assignments').insert([...sel].map(w => ({ item_stage_id: s.id, worker_id: w, branch_id: bid }))); if (i.error) throw i.error; }
+          ev.push({ event_type: 'assigned', note: [...sel].map(w => wkN[w]).join('، ') });
+        }
+        if (upd.done_quantity !== Number(s.done_quantity || 0)) ev.push({ event_type: 'quantity', quantity: upd.done_quantity });
+        if (ev.length) await sb.from('stage_events').insert(ev.map(e => ({ branch_id: bid, item_stage_id: s.id, ...e })));
+        if (sel.size && !nOnly) { try { localStorage.setItem(lwKey, JSON.stringify([...sel])); } catch (e) {} }
+        const becameReady = await syncOrder(ordOf[s.order_item_id]);
+        openSet.add(ordOf[s.order_item_id]); close();
+        if (note && note.text && (note.red || note.text.includes('♻'))) await showAlert(note.text);
+        if (becameReady && S.profile.role === 'manager') { try { const sh = await import('./share.js?v=' + Date.now()); await sh.shareDialog(ordOf[s.order_item_id], 'ready'); } catch (e) { console.warn(e); } }
+        render(m);
+      } catch (e) { console.error(e); err(t('err') + ': ' + (e.message || e)); btn.disabled = false; }
+    };
+  }
+}
