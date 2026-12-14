@@ -1,4 +1,5 @@
 // مخزون أفلام التغليف الحراري (لامع / مطفي) بالرولو
+import { waBtn, waIcon } from './waicon.js';
 import { sb, S, t, $, esc, addText } from './core.js';
 addText({
 ar:{f_title:'أفلام التغليف الحراري',f_gloss:'لامع',f_matte:'مطفي',f_roll:'رولو',f_rolls:'رولو',f_width:'العرض (سم)',f_len:'طول الرولو (متر)',f_init:'عدد الرولوات الحالي',f_min:'الحد الأدنى (رولو)',f_add:'إضافة مقاس رولو',f_save:'حفظ',f_buy:'+ شراء',f_use:'− استهلاك',f_qty:'عدد الرولوات',f_note:'ملاحظة (اختياري)',f_ok:'تأكيد',f_cancel:'إلغاء',f_back:'رجوع',f_none:'لا توجد أقلام بعد، أضف أول مقاس',f_req:'أدخل العرض والطول',f_bad:'أدخل عدداً صحيحاً أكبر من صفر',f_short:'الرصيد لا يكفي',f_low:'تحت الحد الأدنى',f_wa:'طلب شراء عبر واتساب',f_hist:'السجل',f_hnone:'لا توجد حركات',f_close:'إغلاق',f_editmin:'الحد الأدنى',f_dup:'هذا المقاس موجود مسبقاً',f_k_purchase:'شراء',f_k_use:'استهلاك',f_k_adjust:'تصحيح',f_orderh:'طلب شراء أفلام تغليف'},
@@ -20,7 +21,7 @@ export async function render(m, back) {
   const sec = f => { const l = items.filter(i => i.finish === f); return l.length ? `<h3>${fl(f)}</h3>${l.map(card).join('')}` : ''; };
 
   m.innerHTML = `<h2>${t('f_title')}</h2><div class="f">
-  ${lows.length ? `<div class="card" role="alert" style="border:2px solid #C62828;color:#C62828;box-shadow:none"><b>⚠ ${lows.length} ${t('f_low')}</b>${canW ? `<button class="btn" id="fw" style="margin-top:8px;background:#1FA855;border-color:#1FA855">📲 ${t('f_wa')}</button>` : ''}</div>` : ''}
+  ${lows.length ? `<div class="card" role="alert" style="border:2px solid #C62828;color:#C62828;box-shadow:none"><b>⚠ ${lows.length} ${t('f_low')}</b>${canW ? `${waBtn('id="fw"')}` : ''}</div>` : ''}
   ${canW ? `<button class="btn" id="fa">${t('f_add')}</button>` : ''}
   <div id="fm" class="f"></div>
   ${items.length ? sec('gloss') + sec('matte') : `<div class="muted">${t('f_none')}</div>`}
