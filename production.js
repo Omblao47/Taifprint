@@ -87,7 +87,24 @@ export async function render(m) {
       let item = oi.paper_item_id || '';
       const sw = Number(oi.sheet_w_cm), sl = Number(oi.sheet_l_cm);
       if (!item && sw > 0 && sl > 0) { const f = findPaperBySheet(oi.paper, oi.grammage, pp, sw, sl); if (f) item = f.id; }
-      if (!item) { const c = matchPapers(oi.paper, oi.grammage, pp); if (c.length === 1) item = c[0].id; }
+      if (!item) {
+        const c = matchPapers(oi.paper, oi.grammage, pp);
+        if (c.length === 1) item = c[0].id;
+        else if (c.length > 1) {
+          // عدة مقاسات: اعرض اقتراحات مرتبة (الأقل هدراً أولاً) ليختار المستخدم
+          const ps0 = oi.piece_w_cm > 0 && oi.piece_l_cm > 0 ? { w: Number(oi.piece_w_cm), l: Number(oi.piece_l_cm) } : parseSize(oi.size);
+          if (ps0) {
+            const ctx0 = await loadCtx(); const list = [];
+            for (const p of c) {
+              const b = await calcPieces({ w: Number(p.width_cm), l: Number(p.length_cm) }, ps0, Number(oi.quantity || 1), ctx0.params);
+              if (!b || !(b.pieces_per_sheet > 0)) continue;
+              list.push({ p, pps: b.pieces_per_sheet, waste: 100 * (1 - b.pieces_per_sheet * ps0.w * ps0.l / (Number(p.width_cm) * Number(p.length_cm))) });
+            }
+            list.sort((x, y) => (Number(y.p.sheets_on_hand) > 0) - (Number(x.p.sheets_on_hand) > 0) || x.waste - y.waste);
+            if (list.length) return { choices: list };
+          }
+        }
+      }
       let pps = Math.floor(Number(oi.pieces_per_sheet) || 0);
       if (item && !pps) {
         const paper = pp.find(x => x.id === item);
@@ -143,6 +160,15 @@ export async function render(m) {
     d.querySelector('#al_ok').onclick = () => { d.remove(); res(); };
   });
 
+  const chooseSheet = (choices, oi) => new Promise(res => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:70;padding:16px';
+    d.innerHTML = `<div class="card f" style="width:100%;max-width:420px;max-height:85vh;overflow:auto"><b>${S.lang === 'ar' ? 'اختر مقاس الورق الكبير (مرة واحدة لهذه الطلبية)' : 'Choisissez la grande feuille (une seule fois)'}</b>${choices.map((c, k) => `<button class="btn ${k ? 'out' : ''}" data-k="${k}" style="min-height:52px;text-align:start">${k === 0 ? '⭐ ' : (k + 1) + '. '}${Number(c.p.width_cm)}×${Number(c.p.length_cm)} · ${c.pps}/${S.lang === 'ar' ? 'ورقة' : 'feuille'} · ${S.lang === 'ar' ? 'هدر' : 'chute'} ${c.waste.toFixed(1)}% · ${S.lang === 'ar' ? 'مخزون' : 'stock'} ${Number(c.p.sheets_on_hand)}${Number(c.p.sheets_on_hand) <= 0 ? ' ⚠' : ''}</button>`).join('')}<button class="btn out" id="ch_x">${t('o_cancel')}</button></div>`;
+    document.body.appendChild(d);
+    d.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => { d.remove(); res(choices[Number(b.dataset.k)]); }));
+    d.querySelector('#ch_x').onclick = () => { d.remove(); res(null); };
+  });
+
   function edit(s, nOnly) {
     const oi = it.find(x => x.id === s.order_item_id) || {};
     const isP = s.production_stages?.code === 'printing' && (s.poste || 1) === 1;
@@ -195,7 +221,16 @@ export async function render(m) {
         let pick = null;
         if (isP) {
           const wastePcs = Math.max(0, Math.floor(Number(q('#e_wa').value || 0)));
-          const rs = await resolvePaper(oi);
+          let rs = await resolvePaper(oi);
+          if (rs && rs.choices) {
+            const ch = await chooseSheet(rs.choices, oi);
+            if (!ch) { btn.disabled = false; return; }
+            const up = { paper_item_id: ch.p.id, sheet_w_cm: Number(ch.p.width_cm), sheet_l_cm: Number(ch.p.length_cm), pieces_per_sheet: ch.pps };
+            const ru = await sb.from('order_items').update(up).eq('id', oi.id);
+            if (ru.error) throw ru.error;
+            Object.assign(oi, up);
+            rs = { item: ch.p.id, pps: ch.pps };
+          }
           if (rs) {
             // الورق المسحوب = (المنجز + الهدر) ÷ القطع في الورقة، مقرَّباً للأعلى
             const wSheets = Math.ceil((qn + wastePcs) / rs.pps) - Math.ceil(qn / rs.pps);
