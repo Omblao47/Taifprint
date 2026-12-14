@@ -1,8 +1,8 @@
 import { sb, S, t, $, esc, addText } from './core.js';
 import { prepOrderItems } from './autoprep.js';
 addText({
-ar:{n_item:'منتج',n_rm:'حذف',n_pt:'نوع الطباعة',n_prod:'التسمية (Désignation) مثال: Flyer',n_size:'المقاس (Format)',n_qty:'الكمية للسحب (QNT tirage)',n_qp:'عدد القطع (QNT pcs)',n_paper:'نوع الورق (Type)',n_gr:'الوزن (Grammage)',n_price:'سعر الوحدة (اختياري)',n_die:'رقم قالب القص',n_dieimg:'صورة القالب',n_design:'ملف التصميم (PDF أو صورة)',n_fnote:'ملاحظات المنتج',n_cust:'اختر الزبون',n_oimg:'صورة الطلبية',n_add:'إضافة منتج آخر',n_pick:'التسليم في المحل',n_home:'توصيل',n_total:'المبلغ الكلي',n_ecust:'اختر الزبون أولاً',n_eitem:'اكتب التسمية والكمية لكل منتج',n_edep:'العربون أكبر من المبلغ الكلي',n_ds:'التصميم',n_in:'داخل المطبعة',n_out:'خارج المطبعة',n_od:'تاريخ الطلب',n_desig:'تسمية الطلبية (اختياري)',n_nf:'عدد الأوراق',n_ff:'المقاس النهائي (Format fini)',n_pk:'التغليف بواسطة',n_rem:'ملاحظات (Remarque)',n_g_impression:'الطباعة (Impression)',n_g_plates:'الألواح (Plaques)',n_g_lamination:'التغليف الحراري (Pelliculage)',n_g_finishing:'التشطيب (Façonnage)',n_g_others:'أخرى (Autres)'},
-fr:{n_item:'Produit',n_rm:'Supprimer',n_pt:'Type d’impression',n_prod:'Désignation (ex. Flyer)',n_size:'Format',n_qty:'QNT tirage',n_qp:'QNT pcs',n_paper:'Papier (type)',n_gr:'Grammage',n_price:'Prix unitaire (facultatif)',n_die:'N° du moule de découpe',n_dieimg:'Photo du moule',n_design:'Fichier de design (PDF ou image)',n_fnote:'Notes du produit',n_cust:'Choisir le client',n_oimg:'Photo de la commande',n_add:'Ajouter un produit',n_pick:'Retrait en magasin',n_home:'Livraison',n_total:'Montant total',n_ecust:'Choisissez d’abord le client',n_eitem:'Indiquez désignation et quantité',n_edep:'L’acompte dépasse le total',n_ds:'Design',n_in:'Dans l’imprimerie',n_out:'À l’extérieur',n_od:'Date de commande',n_desig:'Désignation de la commande (facultatif)',n_nf:'Nbr feuilles',n_ff:'Format fini',n_pk:'Emballage par',n_rem:'Remarque',n_g_impression:'Impression',n_g_plates:'Préparation des plaques',n_g_lamination:'Pelliculage',n_g_finishing:'Façonnage',n_g_others:'Autres'}});
+ar:{n_item:'منتج',n_rm:'حذف',n_pt:'نوع الطباعة',n_prod:'التسمية (Désignation) مثال: Flyer',n_size:'المقاس (Format)',n_qty:'الكمية للسحب (QNT tirage)',n_qp:'عدد القطع (QNT pcs)',n_pps:'عدد القطع في الورقة (اختياري، يُحسب تلقائياً)',n_av:'موجود ✓',n_na:'غير موجود',n_dieq:'فورم ديكوب',n_pltq:'الألواح CTP',n_paper:'نوع الورق (Type)',n_gr:'الوزن (Grammage)',n_price:'سعر الوحدة (اختياري)',n_die:'رقم قالب القص',n_dieimg:'صورة القالب',n_design:'ملف التصميم (PDF أو صورة)',n_fnote:'ملاحظات المنتج',n_cust:'اختر الزبون',n_oimg:'صورة الطلبية',n_add:'إضافة منتج آخر',n_pick:'التسليم في المحل',n_home:'توصيل',n_total:'المبلغ الكلي',n_ecust:'اختر الزبون أولاً',n_eitem:'اكتب التسمية والكمية لكل منتج',n_edep:'العربون أكبر من المبلغ الكلي',n_ds:'التصميم',n_in:'داخل المطبعة',n_out:'خارج المطبعة',n_od:'تاريخ الطلب',n_desig:'تسمية الطلبية (اختياري)',n_nf:'عدد الأوراق',n_ff:'المقاس النهائي (Format fini)',n_pk:'التغليف بواسطة',n_rem:'ملاحظات (Remarque)',n_g_impression:'الطباعة (Impression)',n_g_plates:'الألواح (Plaques)',n_g_lamination:'التغليف الحراري (Pelliculage)',n_g_finishing:'التشطيب (Façonnage)',n_g_others:'أخرى (Autres)'},
+fr:{n_item:'Produit',n_pps:'Pièces par feuille (facultatif)',n_av:'Disponible ✓',n_na:'Non disponible',n_dieq:'Moule de découpe',n_pltq:'Plaques CTP',n_rm:'Supprimer',n_pt:'Type d’impression',n_prod:'Désignation (ex. Flyer)',n_size:'Format',n_qty:'QNT tirage',n_qp:'QNT pcs',n_paper:'Papier (type)',n_gr:'Grammage',n_price:'Prix unitaire (facultatif)',n_die:'N° du moule de découpe',n_dieimg:'Photo du moule',n_design:'Fichier de design (PDF ou image)',n_fnote:'Notes du produit',n_cust:'Choisir le client',n_oimg:'Photo de la commande',n_add:'Ajouter un produit',n_pick:'Retrait en magasin',n_home:'Livraison',n_total:'Montant total',n_ecust:'Choisissez d’abord le client',n_eitem:'Indiquez désignation et quantité',n_edep:'L’acompte dépasse le total',n_ds:'Design',n_in:'Dans l’imprimerie',n_out:'À l’extérieur',n_od:'Date de commande',n_desig:'Désignation de la commande (facultatif)',n_nf:'Nbr feuilles',n_ff:'Format fini',n_pk:'Emballage par',n_rem:'Remarque',n_g_impression:'Impression',n_g_plates:'Préparation des plaques',n_g_lamination:'Pelliculage',n_g_finishing:'Façonnage',n_g_others:'Autres'}});
 
 const GROUPS = ['impression', 'plates', 'lamination', 'finishing', 'others'];
 const v = (c, n) => c.querySelector(`[name=${n}]`)?.value ?? '';
@@ -34,8 +34,10 @@ export async function render(m, back) {
   const inp = (n, ph, extra = '') => `<input name="${n}" placeholder="${t(ph)}" ${extra}>`;
 
   const group = g => {
-    const xs = fo.data.filter(x => x.option_group === g);
-    return xs.length ? `<div><small>${t('n_g_' + g)}</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${xs.map(x => `<button type="button" class="chip" data-fin="${x.id}" aria-pressed="false">${esc(nm(x))}</button>`).join('')}</div></div>` : '';
+    const xs = fo.data.filter(x => x.option_group === g && (g !== 'plates' || String(x.name_fr).toUpperCase() === 'CTP'));
+    const kind = x => (g === 'plates' ? 'plt' : g === 'finishing' && /^d[eé]coupe/i.test(x.name_fr) ? 'die' : '');
+    const main = x => (g === 'impression' && ['quadri', 'bichromie', 'mono'].includes(String(x.name_fr).toLowerCase()) ? 1 : 0);
+    return xs.length ? `<div><small>${t('n_g_' + g)}</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${xs.map(x => `<button type="button" class="chip" data-fin="${x.id}" data-kind="${kind(x)}" data-main="${main(x)}" aria-pressed="false">${esc(nm(x))}</button>`).join('')}</div></div>` : '';
   };
 
   const item = () => `<div class="card f it">
@@ -45,7 +47,9 @@ export async function render(m, back) {
   <div class="grid"><select name="pp" aria-label="${t('n_paper')}"><option value="">${t('n_paper')}</option>${ptypes.map(n => `<option>${esc(n)}</option>`).join('')}</select><select name="gr" aria-label="${t('n_gr')}"><option value="">${t('n_gr')}</option></select></div>
   <div class="grid">${inp('sz', 'n_size')}${inp('qt', 'n_qty', 'type="number" inputmode="numeric" min="1"')}</div>
   ${inp('qp', 'n_qp', 'type="number" inputmode="numeric" min="0"')}
+  ${inp('ps', 'n_pps', 'type="number" inputmode="numeric" min="1"')}
   ${GROUPS.map(group).join('')}
+  <div data-avbox class="f"><label data-avl="die" hidden><small>${t('n_dieq')}</small><select name="av_die"><option value="pending">${t('n_na')}</option><option value="completed">${t('n_av')}</option></select></label><label data-avl="plt" hidden><small>${t('n_pltq')}</small><select name="av_plt"><option value="pending">${t('n_na')}</option><option value="completed">${t('n_av')}</option></select></label></div>
   <div class="grid">${inp('nf', 'n_nf', 'type="number" inputmode="numeric" min="0"')}${inp('ff', 'n_ff')}</div>
   ${inp('pk', 'n_pk')}
   ${inp('dn', 'n_die')}
@@ -81,7 +85,12 @@ export async function render(m, back) {
   $('#its').oninput = calc;
   $('#its').onclick = e => {
     const f = e.target.closest('[data-fin]');
-    if (f) f.setAttribute('aria-pressed', f.classList.toggle('on'));
+    if (f) {
+      const was = f.classList.contains('on');
+      if (f.dataset.main === '1' && !was) f.closest('.it').querySelectorAll('[data-fin][data-main="1"]').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+      f.setAttribute('aria-pressed', f.classList.toggle('on', !was));
+      if (f.dataset.kind) { const lb = f.closest('.it').querySelector(`[data-avl="${f.dataset.kind}"]`); if (lb) lb.hidden = !f.classList.contains('on'); }
+    }
     const r = e.target.closest('[data-rm]');
     if (r && document.querySelectorAll('.it').length > 1) { r.closest('.it').remove(); calc(); }
   };
@@ -116,7 +125,7 @@ export async function render(m, back) {
     for (const [i, c] of cards.entries()) {
       const q = Number(v(c, 'qt'));
       if (!v(c, 'pn').trim() || !(q > 0)) return err(t('n_eitem'));
-      rows.push({ branch_id: bid, line_no: i + 1, print_type_id: v(c, 'pt') || null, product_name: v(c, 'pn').trim(), paper: txt(v(c, 'pp')), grammage: txt(v(c, 'gr')), size: txt(v(c, 'sz')), quantity: q, qty_pcs: num(v(c, 'qp')), sheets_count: num(v(c, 'nf')), finished_format: txt(v(c, 'ff')), packaging_by: txt(v(c, 'pk')), unit_price: num(v(c, 'pr')), die_number: txt(v(c, 'dn')), finishing_notes: txt(v(c, 'fn')) });
+      rows.push({ branch_id: bid, line_no: i + 1, print_type_id: v(c, 'pt') || null, product_name: v(c, 'pn').trim(), paper: txt(v(c, 'pp')), grammage: txt(v(c, 'gr')), size: txt(v(c, 'sz')), quantity: q, qty_pcs: num(v(c, 'qp')), pieces_per_sheet: num(v(c, 'ps')) === null ? null : Math.floor(num(v(c, 'ps'))), sheets_count: num(v(c, 'nf')), finished_format: txt(v(c, 'ff')), packaging_by: txt(v(c, 'pk')), unit_price: num(v(c, 'pr')), die_number: txt(v(c, 'dn')), finishing_notes: txt(v(c, 'fn')) });
     }
     const total = Number($('#tot').value || 0), dep = Number($('#dep').value || 0);
     if (dep > total) return err(t('n_edep'));
@@ -150,6 +159,20 @@ export async function render(m, back) {
         await add(c.querySelector('[name=df]').files[0], 'design_file', id);
       }
       if (fin.length) { const { error } = await sb.from('order_item_finishing').insert(fin); if (error) throw error; }
+      if (S.profile.role === 'manager') {
+        try {
+          await sb.rpc('office_prepare', { p_order: o.id });
+          const { data: stg } = await sb.from('order_item_stages').select('id,order_item_id,production_stages(code)').in('order_item_id', Object.values(idOf));
+          for (const [i, c] of cards.entries()) {
+            for (const [k, code] of [['die', 'die_check'], ['plt', 'plates']]) {
+              const on = c.querySelector(`[data-fin][data-kind="${k}"].on`);
+              if (!on) continue;
+              const st = (stg || []).find(x => x.order_item_id === idOf[i + 1] && x.production_stages?.code === code);
+              if (st) await sb.from('order_item_stages').update({ status: v(c, 'av_' + k) === 'completed' ? 'completed' : 'pending' }).eq('id', st.id);
+            }
+          }
+        } catch (e) { console.warn('avail', e); }
+      }
       if (files.length) { const { error } = await sb.from('order_files').insert(files); if (error) throw error; }
       if (dep > 0) { const { error } = await sb.from('payments').insert({ branch_id: bid, order_id: o.id, amount: dep, method: 'cash', notes: 'deposit' }); if (error) throw error; }
       try { await prepOrderItems(o.id); } catch (e) { console.warn('auto prep', e); }
