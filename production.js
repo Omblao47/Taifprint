@@ -70,7 +70,7 @@ export async function render(m) {
     <div class="row" style="border:0;padding:0"><b>${esc(names)}</b><span class="badge ${late ? 'late' : ''}">${esc(o.due_date || '—')}</span></div>
     ${hide ? '' : `<small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cusN[o.customer_id] || '')}</small>`}
     <div style="display:flex;align-items:center;gap:10px"><div style="flex:1;height:8px;background:#E3E8F0;border-radius:4px"><div style="width:${p}%;height:8px;background:var(--green);border-radius:4px"></div></div><b>${p}%</b></div></summary>
-    ${items.map(itemBlock).join('')}</details>`;
+    ${items.map(itemBlock).join('')}${hide ? '' : (() => { const L = items.flatMap(i => (stBy[i.id] || []).filter(x => x.status !== 'skipped' && x.production_stages?.code !== 'delivery')); return L.length && L.every(x => x.status === 'completed') ? `<button class="btn" data-wa="${o.id}" style="min-height:56px;font-size:17px;margin-top:10px;background:#1FA855;border-color:#1FA855">📲 ${S.lang === 'ar' ? 'إرسال إشعار واتساب: الطلبية جاهزة' : 'WhatsApp : commande prête'}</button>` : ''; })()}</details>`;
   };
 
   m.innerHTML = `<style>.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:8px 16px;min-height:48px;font-size:16px;cursor:pointer}.chip.on{background:#E8EEFA;border-color:var(--navy);color:var(--navy);font-weight:700}</style>
@@ -78,6 +78,7 @@ export async function render(m) {
   ${or.length ? or.map(orderCard).join('') : `<div class="muted">${t('p_none')}</div>`}`;
   m.querySelector('#flt').onclick = async () => { try { const mod = await import(`./fault.js?v=${Date.now()}`); await mod.faultDialog(); } catch (e) { console.error(e); } };
   m.querySelectorAll('details').forEach(d => (d.ontoggle = () => (d.open ? openSet.add(d.dataset.oid) : openSet.delete(d.dataset.oid))));
+  m.querySelectorAll('[data-wa]').forEach(b => (b.onclick = async () => { try { const sh = await import('./share.js?v=' + Date.now()); await sh.shareDialog(b.dataset.wa, 'ready'); } catch (e) { console.error(e); } }));
   m.querySelectorAll('[data-edit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.edit])));
   m.querySelectorAll('[data-nedit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.nedit], true)));
 
@@ -217,7 +218,8 @@ export async function render(m) {
       const btn = q('#e_s'); btn.disabled = true;
       try {
         const qn = Number(q('#e_q').value || 0), now = new Date().toISOString();
-        const status = nOnly ? (s.status === 'pending' && qn > 0 ? 'in_progress' : s.status) : done ? 'completed' : (qn > 0 || sel.size ? 'in_progress' : (s.status === 'completed' ? 'in_progress' : s.status));
+        const full = qn > 0 && Number(oi.quantity) > 0 && qn >= Number(oi.quantity);
+        const status = full ? 'completed' : nOnly ? (s.status === 'pending' && qn > 0 ? 'in_progress' : s.status) : done ? 'completed' : (qn > 0 || sel.size ? 'in_progress' : (s.status === 'completed' ? 'in_progress' : s.status));
         let pick = null;
         if (isP) {
           const wastePcs = Math.max(0, Math.floor(Number(q('#e_wa').value || 0)));
