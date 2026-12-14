@@ -1,4 +1,5 @@
 // مواد أخرى: اكتب ما تحتاجه وأرسله إلى واتساب (بدون مخزون وبدون أسعار)
+import { waBtn, waIcon } from './waicon.js';
 import { sb, S, t, $, esc, addText } from './core.js';
 addText({
 ar:{om_title:'مواد أخرى (طلب عبر واتساب)',om_hint:'اكتب كل مادة في سطر مع الكمية، مثل: حبر أسود 2 علبة',om_ph:'اكتب المواد المطلوبة هنا…',om_send:'📲 إرسال إلى واتساب',om_back:'رجوع',om_clear:'مسح',om_empty:'اكتب مادة واحدة على الأقل',om_head:'طلب مواد',om_paper:'أصناف الورق الناقصة',om_film:'أفلام التغليف الناقصة',om_need:'المطلوب',om_roll:'رولو',om_sh:'ورقة',om_gloss:'لامع',om_matte:'مطفي',om_other:'مواد أخرى',om_sec:'ما يُرسل إلى المورّد'},
@@ -22,7 +23,7 @@ export async function render(m, back) {
   <div class="muted">${t('om_hint')}</div>
   <textarea id="om_t" rows="8" placeholder="${t('om_ph')}" style="width:100%;font-size:17px;padding:12px;border-radius:14px;border:1px solid var(--line)">${esc(load())}</textarea>
   <div class="err" id="om_e" role="alert"></div>
-  <button class="btn" id="om_s" style="background:#1FA855;border-color:#1FA855">${t('om_send')}</button>
+  ${waBtn('id="om_s"')}
   <button class="btn out" id="om_c">${t('om_clear')}</button><button class="btn out" id="om_b">${t('om_back')}</button></div>`;
   $('#om_t').oninput = e => save(e.target.value);
   $('#om_b').onclick = back;
