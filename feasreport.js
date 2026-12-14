@@ -1,4 +1,5 @@
 // تقرير دراسة الجدوى (صورة + نص) لإرساله عبر واتساب
+import { waBtn, waIcon } from './waicon.js';
 import { sb, S, t, esc, addText } from './core.js';
 import { waLink } from './share.js';
 import { checkFeasibility } from './feasibility.js';
@@ -129,7 +130,7 @@ export async function reportDialog(order, items, cname) {
       <input id="rp_n" placeholder="${t('rp2_note')}" style="font-size:16px">
       <textarea id="rp_t" rows="6" style="width:100%;font-size:16px">${esc(text)}</textarea><div class="err" id="rp_e" role="alert"></div>
       <div style="position:sticky;bottom:0;background:#fff;padding:8px 0;display:flex;flex-direction:column;gap:8px">
-      <button class="btn" id="rp_i" style="min-height:56px;font-size:17px">${t('rp2_img')}</button><button class="btn out" id="rp_x" style="min-height:52px;font-size:16px">${t('rp2_txt')}</button><button class="btn out" id="rp_c" style="min-height:48px">${t('rp2_close')}</button></div>`;
+      ${waBtn('id="rp_i"', t('rp2_img'))}${waBtn('id="rp_x"', t('rp2_txt'), 52)}<button class="btn out" id="rp_c" style="min-height:48px">${t('rp2_close')}</button></div>`;
     let layout = [];
     box.querySelector('#rp_f').onchange = e => {
       layout = [...e.target.files];
