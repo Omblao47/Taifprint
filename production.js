@@ -94,8 +94,8 @@ export async function render(m) {
 
   m.innerHTML = `<style>.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:8px 16px;min-height:48px;font-size:16px;cursor:pointer}.chip.on{background:#E8EEFA;border-color:var(--navy);color:var(--navy);font-weight:700}</style>
   <button class="btn out" id="flt" style="min-height:56px;font-size:17px;border-color:#D32F2F;color:#B71C1C">🔧 ${t('p_fault')}</button>
-  ${viewBar}
-  ${or.length ? (pView === 'today' ? todayView() : or.map(orderCard).join('')) : `<div class="muted">${t('p_none')}</div>`}`;
+  <small style="color:var(--mute)">${t('p_leg')}</small>
+  ${or.length ? or.map(orderCard).join('') : `<div class="muted">${t('p_none')}</div>`}`;
   m.querySelector('#flt').onclick = async () => { try { const mod = await import(`./fault.js?v=${Date.now()}`); await mod.faultDialog(); } catch (e) { console.error(e); } };
   m.querySelectorAll('details').forEach(d => (d.ontoggle = () => (d.open ? openSet.add(d.dataset.oid) : openSet.delete(d.dataset.oid))));
   m.querySelectorAll('[data-pv]').forEach(b => (b.onclick = () => { pView = b.dataset.pv; render(m); }));
