@@ -1,8 +1,9 @@
 // إبلاغ عن عطل ماكينة (كتابة أو تسجيل صوتي) ثم الإرسال عبر واتساب
+import { waBtn, waIcon } from './waicon.js';
 import { sb, S, t, esc, addText } from './core.js';
 import { waLink } from './share.js';
 addText({
-ar:{f_btn:'عطل ماكينة',f_title:'الإبلاغ عن عطل ماكينة',f_mc:'الماكينة',f_note:'اكتب وصف العطل (اختياري)',f_urgent:'🚨 عاجل جداً',f_rec:'🎙 تسجيل صوتي',f_stop:'⏹ إيقاف التسجيل',f_again:'إعادة التسجيل',f_send:'① إرسال التفاصيل (نص) عبر واتساب',f_send2:'② إرسال التسجيل الصوتي',f_close:'إغلاق',f_head:'🔧 عطل ماكينة',f_by:'المُبلِغ',f_time:'الوقت',f_nomic:'تعذر استعمال الميكروفون. اسمح للمتصفح باستعماله أو اكتب الملاحظة.',f_pick:'اختر الماكينة',f_empty:'اكتب ملاحظة أو سجّل صوتاً',f_saved:'تعذّر مشاركة الملف الصوتي تلقائياً، تم تنزيله على هاتفك: أرفقه في واتساب.'},
+ar:{f_btn:'عطل ماكينة',f_title:'الإبلاغ عن عطل ماكينة',f_mc:'الماكينة',f_note:'اكتب وصف العطل (اختياري)',f_urgent:'🚨 عاجل جداً',f_rec:'🎙 تسجيل صوتي',f_stop:'⏹ إيقاف التسجيل',f_again:'إعادة التسجيل',f_send:'① إرسال التفاصيل (نص)',f_send2:'② إرسال التسجيل الصوتي',f_close:'إغلاق',f_head:'🔧 عطل ماكينة',f_by:'المُبلِغ',f_time:'الوقت',f_nomic:'تعذر استعمال الميكروفون. اسمح للمتصفح باستعماله أو اكتب الملاحظة.',f_pick:'اختر الماكينة',f_empty:'اكتب ملاحظة أو سجّل صوتاً',f_saved:'تعذّر مشاركة الملف الصوتي تلقائياً، تم تنزيله على هاتفك: أرفقه في واتساب.'},
 fr:{f_btn:'Panne machine',f_title:'Signaler une panne',f_mc:'Machine',f_note:'Décrivez la panne (facultatif)',f_urgent:'🚨 Très urgent',f_rec:'🎙 Enregistrer',f_stop:'⏹ Arrêter',f_again:'Refaire',f_send:'① Envoyer les détails (texte)',f_send2:'② Envoyer l’audio',f_close:'Fermer',f_head:'🔧 Panne machine',f_by:'Signalé par',f_time:'Heure',f_nomic:'Microphone indisponible. Autorisez-le ou écrivez la note.',f_pick:'Choisissez la machine',f_empty:'Écrivez une note ou enregistrez un message vocal',f_saved:'Partage du fichier audio impossible, il a été téléchargé : joignez-le dans WhatsApp.'}});
 
 const pickType = () => ['audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x)) || '';
@@ -38,7 +39,7 @@ export async function faultDialog() {
     <audio id="f_a" controls hidden style="width:100%"></audio>
     <div class="err" id="f_e" role="alert"></div>
     <div style="position:sticky;bottom:0;background:#fff;padding:8px 0;display:flex;flex-direction:column;gap:8px">
-    <button class="btn" id="f_s" style="min-height:56px;font-size:18px">${t('f_send')}</button><button class="btn" id="f_s2" hidden style="min-height:56px;font-size:18px;background:#1B7F3B">${t('f_send2')}</button><button class="btn out" id="f_c" style="min-height:52px">${t('f_close')}</button></div></div>`;
+    ${waBtn('id="f_s"', t('f_send'))}${waBtn('id="f_s2" hidden', t('f_send2'))}<button class="btn out" id="f_c" style="min-height:52px">${t('f_close')}</button></div></div>`;
   document.body.appendChild(d);
   const q = x => d.querySelector(x), err = x => (q('#f_e').textContent = x);
   let mcId = '', urgent = false, rec = null, chunks = [], blob = null, stream = null, mime = '';
