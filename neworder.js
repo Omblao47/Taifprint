@@ -19,12 +19,18 @@ async function shrink(file) {
 
 export async function render(m, back) {
   const bid = S.profile.branch_id;
-  const [cu, pt, fo] = await Promise.all([
+  const [cu, pt, fo, ps] = await Promise.all([
     sb.from('customers').select('id,name,phone,customer_code').order('name'),
     sb.from('print_types').select('id,name_ar,name_fr').eq('active', true).order('sort_order'),
-    sb.from('finishing_options').select('id,name_ar,name_fr,option_group').eq('active', true).order('sort_order')
+    sb.from('finishing_options').select('id,name_ar,name_fr,option_group').eq('active', true).order('sort_order'),
+    sb.from('paper_stock_view').select('name_ar,name_fr,gsm,active')
   ]);
-  if (cu.error || pt.error || fo.error) throw (cu.error || pt.error || fo.error);
+  const PP = {};
+  for (const x of (ps.data || [])) { if (x.active === false || /\((فائض|reste)\)/i.test(`${x.name_ar} ${x.name_fr}`)) continue; (PP[x.name_ar] ||= new Set()).add(Number(x.gsm)); }
+  const ptypes = Object.keys(PP).sort();
+  const gsOf = n => [...(PP[n] || [])].sort((a, b) => a - b);
+  if (cu.error || pt.error || fo.error || ps.error) throw (ps.error || cu.error || pt.error || fo.error);
+  if (false) throw (cu.error || pt.error || fo.error);
   const inp = (n, ph, extra = '') => `<input name="${n}" placeholder="${t(ph)}" ${extra}>`;
 
   const group = g => {
@@ -36,7 +42,7 @@ export async function render(m, back) {
   <div class="row"><b>${t('n_item')}</b><button type="button" class="btn out" data-rm style="min-height:40px">${t('n_rm')}</button></div>
   <select name="pt" aria-label="${t('n_pt')}">${pt.data.map(p => `<option value="${p.id}">${esc(nm(p))}</option>`).join('')}</select>
   ${inp('pn', 'n_prod')}
-  <div class="grid">${inp('pp', 'n_paper')}${inp('gr', 'n_gr')}</div>
+  <div class="grid"><select name="pp" aria-label="${t('n_paper')}"><option value="">${t('n_paper')}</option>${ptypes.map(n => `<option>${esc(n)}</option>`).join('')}</select><select name="gr" aria-label="${t('n_gr')}"><option value="">${t('n_gr')}</option></select></div>
   <div class="grid">${inp('sz', 'n_size')}${inp('qt', 'n_qty', 'type="number" inputmode="numeric" min="1"')}</div>
   ${inp('qp', 'n_qp', 'type="number" inputmode="numeric" min="0"')}
   ${GROUPS.map(group).join('')}
@@ -79,6 +85,12 @@ export async function render(m, back) {
     const r = e.target.closest('[data-rm]');
     if (r && document.querySelectorAll('.it').length > 1) { r.closest('.it').remove(); calc(); }
   };
+  $('#its').addEventListener('change', e => {
+    if (e.target.name !== 'pp') return;
+    const g = e.target.closest('.it').querySelector('[name=gr]');
+    g.innerHTML = `<option value="">${t('n_gr')}</option>` + gsOf(e.target.value).map(x => `<option>${x}</option>`).join('');
+    if (g.options.length === 2) g.selectedIndex = 1;
+  });
   $('#add').onclick = () => $('#its').insertAdjacentHTML('beforeend', item());
   $('#dm').onchange = e => ($('#da').hidden = e.target.value !== 'delivery');
   $('#cn').onclick = back;
