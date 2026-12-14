@@ -10,17 +10,28 @@ export function parseSize(txt) {
 }
 
 export const isRemnant = x => /\((فائض|reste)\)/i.test(`${x.name_ar || ''} ${x.name_fr || ''}`);
-const norm = s => String(s || '').toLowerCase().replace(/\s+/g, '').trim();
+const AR = {'أ':'ا','إ':'ا','آ':'ا','ى':'ي','ئ':'ي','ؤ':'و','ة':'ه','ک':'ك','ڨ':'ق','گ':'ك','پ':'ب','ڤ':'ف'};
+export const norm = s => String(s || '').toLowerCase()
+  .replace(/[\u064B-\u0652\u0640]/g, '')
+  .replace(/[أإآىئؤةکڨگپڤ]/g, c => AR[c])
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/\(.*?\)/g, '')
+  .replace(/[^a-z0-9\u0600-\u06FF]/g, '');
+const stripAl = s => s.replace(/^ال/, '');
+const skel = s => s.replace(/[اويeaiouy]/g, '');
 
-// يجد الأوراق الكبيرة المطابقة للنوع والوزن (قد يوجد أكثر من قياس)
+// يجد الأوراق الكبيرة المطابقة للنوع والوزن (قد يوجد أكثر من قياس) — مطابقة متسامحة
 export function matchPapers(paperTxt, gsmTxt, papers) {
-  const p = norm(paperTxt), g = parseInt(String(gsmTxt || '').replace(/[^\d]/g, ''), 10);
+  const p = stripAl(norm(paperTxt));
+  let g = parseInt(String(gsmTxt || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d]/g, ''), 10);
   if (!p) return [];
-  return papers.filter(x => {
-    const names = [norm(x.name_ar), norm(x.name_fr)].filter(Boolean);
-    const okName = names.some(n => n === p || n.includes(p) || p.includes(n));
-    return okName && (!g || Number(x.gsm) === g);
+  const byName = papers.filter(x => {
+    const names = [x.name_ar, x.name_fr].map(n => stripAl(norm(n))).filter(Boolean);
+    return names.some(n => n === p || n.includes(p) || p.includes(n) || (skel(p).length > 2 && skel(n) === skel(p)));
   });
+  if (!g) return byName;
+  const exact = byName.filter(x => Number(x.gsm) === g);
+  return exact.length ? exact : [];
 }
 
 // يطابق الصنف بالأبعاد؛ يعيد الصنف إن كان مطابقاً تماماً
