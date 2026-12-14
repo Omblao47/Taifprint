@@ -2,10 +2,11 @@ import { sb, S, t, $, esc, addText } from './core.js';
 import { loadCtx, parseSize, calcPieces, findPaperBySheet, matchPapers } from './autoprep.js';
 const REM_PCT = 25;
 addText({
-ar:{p_pending:'بالانتظار',p_in_progress:'قيد العمل',p_completed:'منتهية',p_skipped:'متخطاة',p_nomc:'اختر الآلة',p_workers:'العمال',p_qty:'الكمية المنجزة',p_valid:'تم التحقق (Validation)',p_note:'ملاحظة',p_poste:'إضافة طباعة (تيراج جديد)',p_edit:'تحديث',p_none:'لا توجد طلبيات قيد الإنتاج',p_st:'الحالة',p_paper:'صنف الورق الكبير',p_pps:'عدد القطع في الورقة الكبيرة',p_waste:'هدر وتلف (أوراق)',p_needpaper:'اختر صنف الورق وعدد القطع في الورقة',p_ded:'خُصم من المخزون (أوراق)',p_short:'تنبيه: المخزون ناقص بمقدار',p_ok:'حسناً',p_nedit:'تعديل',p_ipaper:'الورق',p_igr:'الوزن',p_iqty:'العدد',p_isheet:'الورقة الكبيرة',p_ipiece:'القطعة',p_ipps:'القطع في الورقة',p_isheets:'أوراق لازمة',p_isize:'المقاس',p_done:'منجزة',p_sh:'ورقة',p_all:'الكل',p_next:'التالية',o_save:'حفظ',o_cancel:'إلغاء',p_nopaper:'لم يُحدَّد الورق في المكتب، فلم يُخصم من المخزون. حدّده في المكتب.',p_rem:'أُضيف إلى المخزون فائض',p_fault:'عطل ماكينة'},
-fr:{p_pending:'En attente',p_in_progress:'En cours',p_completed:'Terminée',p_skipped:'Ignorée',p_nomc:'Choisir la machine',p_workers:'Opérateurs',p_qty:'Quantité réalisée',p_valid:'Validation',p_note:'Remarque',p_poste:'Ajouter un tirage',p_edit:'Mettre à jour',p_none:'Aucune commande en production',p_st:'Statut',p_paper:'Papier grand format',p_pps:'Pièces par grande feuille',p_waste:'Gâche (feuilles)',p_needpaper:'Choisissez le papier et le nombre de pièces par feuille',p_ded:'Déduit du stock (feuilles)',p_short:'Alerte : stock insuffisant, manque',p_ok:'OK',p_nedit:'Modifier',p_ipaper:'Papier',p_igr:'Grammage',p_iqty:'Quantité',p_isheet:'Grande feuille',p_ipiece:'Pièce',p_ipps:'Pièces/feuille',p_isheets:'Feuilles nécessaires',p_isize:'Format',p_done:'Terminée',p_sh:'feuilles',p_all:'Tout',p_next:'Suivante',o_save:'Enregistrer',o_cancel:'Annuler',p_nopaper:'Papier non défini au bureau : stock non déduit.',p_rem:'Reste ajouté au stock',p_fault:'Panne machine'}});
+ar:{p_start:'ابدأ',p_finish:'أنهِ',p_details:'تفاصيل',p_today:'مهام اليوم',p_allo:'كل الطلبيات',p_leg:'🔴 متأخر · 🟡 قريب (يومان) · 🟢 في الموعد',p_notask:'لا توجد مهام',p_pending:'بالانتظار',p_in_progress:'قيد العمل',p_completed:'منتهية',p_skipped:'متخطاة',p_nomc:'اختر الآلة',p_workers:'العمال',p_qty:'الكمية المنجزة',p_valid:'تم التحقق (Validation)',p_note:'ملاحظة',p_poste:'إضافة طباعة (تيراج جديد)',p_edit:'تحديث',p_none:'لا توجد طلبيات قيد الإنتاج',p_st:'الحالة',p_paper:'صنف الورق الكبير',p_pps:'عدد القطع في الورقة الكبيرة',p_waste:'هدر وتلف (أوراق)',p_needpaper:'اختر صنف الورق وعدد القطع في الورقة',p_ded:'خُصم من المخزون (أوراق)',p_short:'تنبيه: المخزون ناقص بمقدار',p_ok:'حسناً',p_nedit:'تعديل',p_ipaper:'الورق',p_igr:'الوزن',p_iqty:'العدد',p_isheet:'الورقة الكبيرة',p_ipiece:'القطعة',p_ipps:'القطع في الورقة',p_isheets:'أوراق لازمة',p_isize:'المقاس',p_done:'منجزة',p_sh:'ورقة',p_all:'الكل',p_next:'التالية',o_save:'حفظ',o_cancel:'إلغاء',p_nopaper:'لم يُحدَّد الورق في المكتب، فلم يُخصم من المخزون. حدّده في المكتب.',p_rem:'أُضيف إلى المخزون فائض',p_fault:'عطل ماكينة'},
+fr:{p_start:'Démarrer',p_finish:'Terminer',p_details:'Détails',p_today:'Tâches du jour',p_allo:'Toutes les commandes',p_leg:'🔴 En retard · 🟡 Bientôt (2 jours) · 🟢 À l’heure',p_notask:'Aucune tâche',p_pending:'En attente',p_in_progress:'En cours',p_completed:'Terminée',p_skipped:'Ignorée',p_nomc:'Choisir la machine',p_workers:'Opérateurs',p_qty:'Quantité réalisée',p_valid:'Validation',p_note:'Remarque',p_poste:'Ajouter un tirage',p_edit:'Mettre à jour',p_none:'Aucune commande en production',p_st:'Statut',p_paper:'Papier grand format',p_pps:'Pièces par grande feuille',p_waste:'Gâche (feuilles)',p_needpaper:'Choisissez le papier et le nombre de pièces par feuille',p_ded:'Déduit du stock (feuilles)',p_short:'Alerte : stock insuffisant, manque',p_ok:'OK',p_nedit:'Modifier',p_ipaper:'Papier',p_igr:'Grammage',p_iqty:'Quantité',p_isheet:'Grande feuille',p_ipiece:'Pièce',p_ipps:'Pièces/feuille',p_isheets:'Feuilles nécessaires',p_isize:'Format',p_done:'Terminée',p_sh:'feuilles',p_all:'Tout',p_next:'Suivante',o_save:'Enregistrer',o_cancel:'Annuler',p_nopaper:'Papier non défini au bureau : stock non déduit.',p_rem:'Reste ajouté au stock',p_fault:'Panne machine'}});
 
 const openSet = new Set();
+let pView = 'today';
 const STY = { completed: 'background:#E6F4F1;color:#0B5F58', in_progress: 'background:#E8EEFA;color:#1D4ED8' };
 
 export async function render(m) {
@@ -44,6 +45,8 @@ export async function render(m) {
     return n ? Math.round(sum / n * 100) : 0;
   };
 
+  const actBtn = s => (s.status === 'pending' ? `<button class="btn" data-start="${s.id}" style="min-height:52px;padding:0 18px;font-size:17px">▶ ${t('p_start')}</button>` : s.status === 'in_progress' ? `<button class="btn" data-fin="${s.id}" style="min-height:52px;padding:0 18px;font-size:17px;background:#1B7F3B;border-color:#1B7F3B">✔ ${t('p_finish')}</button>` : '');
+  const dueCol = o => { if (!o.due_date) return '#8A94A6'; if (o.due_date < today) return '#C62828'; const lim = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10); return o.due_date <= lim ? '#E0A100' : '#1B7F3B'; };
   const stageRow = (s, isNext) => {
     const ws = (asBy[s.id] || []).map(id => wkN[id]).filter(Boolean).join('، ');
     const info = [mcN[s.machine_id], ws, s.done_quantity ? `${s.done_quantity}` : '', s.validated ? '✔' : ''].filter(Boolean).join(' · ');
@@ -51,7 +54,7 @@ export async function render(m) {
     const done = s.status === 'completed';
     return `<div class="row" style="${hl}"><span><b style="font-size:17px">${esc(label(s))}</b>${isNext ? ` <span class="badge" style="background:var(--accent,#1D4ED8);color:#fff">${t('p_next')}</span>` : ''}<br><small style="color:var(--mute)">${esc(info)}</small></span>
     <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><span class="badge" style="${STY[s.status] || ''}">${t('p_' + s.status)}</span>
-    <button class="btn ${done ? 'out' : ''}" data-edit="${s.id}" style="min-height:52px;padding:0 16px;font-size:16px">${t('p_edit')}</button><button class="btn out" data-nedit="${s.id}" style="min-height:52px;padding:0 14px;font-size:16px">${t('p_nedit')}</button></span></div>`;
+    ${actBtn(s)}<button class="btn out" data-edit="${s.id}" style="min-height:52px;padding:0 14px;font-size:16px">${t('p_details')}</button></span></div>`;
   };
   const kv = (k, v) => (v ? `<div class="row" style="padding:6px 0"><span>${k}</span><b>${esc(v)}</b></div>` : '');
   const infoBlock = i => {
@@ -65,19 +68,46 @@ export async function render(m) {
     const items = (itBy[o.id] || []).sort((a, b) => a.line_no - b.line_no);
     const p = prog(items), late = o.due_date && o.due_date < today;
     const names = items.map(i => i.product_name).join(' + ');
-    return `<details class="card" data-oid="${o.id}" ${openSet.has(o.id) ? 'open' : ''}>
+    return `<details class="card" data-oid="${o.id}" style="border-inline-start:8px solid ${dueCol(o)}" ${openSet.has(o.id) ? 'open' : ''}>
     <summary style="cursor:pointer;display:flex;flex-direction:column;gap:6px;list-style:none">
-    <div class="row" style="border:0;padding:0"><b>${esc(names)}</b><span class="badge ${late ? 'late' : ''}">${esc(o.due_date || '—')}</span></div>
+    <div class="row" style="border:0;padding:0"><b>${esc(names)}</b><span class="badge ${late ? 'late' : ''}" style="border:2px solid ${dueCol(o)}">${esc(o.due_date || '—')}</span></div>
     ${hide ? '' : `<small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cusN[o.customer_id] || '')}</small>`}
     <div style="display:flex;align-items:center;gap:10px"><div style="flex:1;height:8px;background:#E3E8F0;border-radius:4px"><div style="width:${p}%;height:8px;background:var(--green);border-radius:4px"></div></div><b>${p}%</b></div></summary>
     ${items.map(itemBlock).join('')}${hide ? '' : (() => { const L = items.flatMap(i => (stBy[i.id] || []).filter(x => x.status !== 'skipped' && x.production_stages?.code !== 'delivery')); return L.length && L.every(x => x.status === 'completed') ? `<button class="btn" data-wa="${o.id}" style="min-height:56px;font-size:17px;margin-top:10px;background:#1FA855;border-color:#1FA855">📲 ${S.lang === 'ar' ? 'إرسال إشعار واتساب: الطلبية جاهزة' : 'WhatsApp : commande prête'}</button>` : ''; })()}</details>`;
   };
 
+  const todayView = () => {
+    const rows = [];
+    for (const o of [...or].sort((a, b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')))) {
+      for (const i of (itBy[o.id] || []).sort((a, b) => a.line_no - b.line_no)) {
+        const L = (stBy[i.id] || []).filter(x => x.status !== 'skipped').sort((a, b) => a.sort_order - b.sort_order || a.poste - b.poste);
+        const nx = L.find(x => x.status !== 'completed');
+        if (!nx) continue;
+        rows.push(`<div class="card f" style="border-inline-start:8px solid ${dueCol(o)}"><div class="row" style="border:0;padding:0"><b>${esc(i.product_name)}</b><span class="badge" style="border:2px solid ${dueCol(o)}">${esc(o.due_date || '—')}</span></div>${hide ? '' : `<small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cusN[o.customer_id] || '')}</small>`}
+        <div class="row" style="border:0;padding:0"><span><b style="font-size:18px">${esc(label(nx))}</b> <small>· ${i.quantity}</small></span><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${actBtn(nx)}<button class="btn out" data-edit="${nx.id}" style="min-height:52px;padding:0 14px;font-size:16px">${t('p_details')}</button></span></div></div>`);
+      }
+    }
+    return rows.join('') || `<div class="muted">${t('p_notask')}</div>`;
+  };
+  const viewBar = `<div class="grid"><button class="btn ${pView === 'today' ? '' : 'out'}" data-pv="today">${t('p_today')}</button><button class="btn ${pView === 'all' ? '' : 'out'}" data-pv="all">${t('p_allo')}</button></div><small style="color:var(--mute)">${t('p_leg')}</small>`;
+
   m.innerHTML = `<style>.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:8px 16px;min-height:48px;font-size:16px;cursor:pointer}.chip.on{background:#E8EEFA;border-color:var(--navy);color:var(--navy);font-weight:700}</style>
   <button class="btn out" id="flt" style="min-height:56px;font-size:17px;border-color:#D32F2F;color:#B71C1C">🔧 ${t('p_fault')}</button>
-  ${or.length ? or.map(orderCard).join('') : `<div class="muted">${t('p_none')}</div>`}`;
+  ${viewBar}
+  ${or.length ? (pView === 'today' ? todayView() : or.map(orderCard).join('')) : `<div class="muted">${t('p_none')}</div>`}`;
   m.querySelector('#flt').onclick = async () => { try { const mod = await import(`./fault.js?v=${Date.now()}`); await mod.faultDialog(); } catch (e) { console.error(e); } };
   m.querySelectorAll('details').forEach(d => (d.ontoggle = () => (d.open ? openSet.add(d.dataset.oid) : openSet.delete(d.dataset.oid))));
+  m.querySelectorAll('[data-pv]').forEach(b => (b.onclick = () => { pView = b.dataset.pv; render(m); }));
+  m.querySelectorAll('[data-start]').forEach(b => (b.onclick = async () => {
+    const st = stById[b.dataset.start]; b.disabled = true;
+    const now = new Date().toISOString();
+    const r = await sb.from('order_item_stages').update({ status: 'in_progress', started_at: st.started_at || now }).eq('id', st.id);
+    if (r.error) { b.disabled = false; return await showAlert(esc(t('err') + ': ' + r.error.message)); }
+    await sb.from('stage_events').insert({ branch_id: bid, item_stage_id: st.id, event_type: 'started' });
+    try { await syncOrder(ordOf[st.order_item_id]); } catch (e) { console.warn(e); }
+    openSet.add(ordOf[st.order_item_id]); render(m);
+  }));
+  m.querySelectorAll('[data-fin]').forEach(b => (b.onclick = () => edit(stById[b.dataset.fin], false, true)));
   m.querySelectorAll('[data-wa]').forEach(b => (b.onclick = async () => { try { const sh = await import('./share.js?v=' + Date.now()); await sh.shareDialog(b.dataset.wa, 'ready'); } catch (e) { console.error(e); } }));
   m.querySelectorAll('[data-edit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.edit])));
   m.querySelectorAll('[data-nedit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.nedit], true)));
@@ -167,39 +197,4 @@ export async function render(m) {
     d.innerHTML = `<div class="card f" style="width:100%;max-width:420px;max-height:85vh;overflow:auto"><b>${S.lang === 'ar' ? 'اختر مقاس الورق الكبير (مرة واحدة لهذه الطلبية)' : 'Choisissez la grande feuille (une seule fois)'}</b>${choices.map((c, k) => `<button class="btn ${k ? 'out' : ''}" data-k="${k}" style="min-height:52px;text-align:start">${k === 0 ? '⭐ ' : (k + 1) + '. '}${Number(c.p.width_cm)}×${Number(c.p.length_cm)} · ${c.pps}/${S.lang === 'ar' ? 'ورقة' : 'feuille'} · ${S.lang === 'ar' ? 'هدر' : 'chute'} ${c.waste.toFixed(1)}% · ${S.lang === 'ar' ? 'مخزون' : 'stock'} ${Number(c.p.sheets_on_hand)}${Number(c.p.sheets_on_hand) <= 0 ? ' ⚠' : ''}</button>`).join('')}<button class="btn out" id="ch_x">${t('o_cancel')}</button></div>`;
     document.body.appendChild(d);
     d.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => { d.remove(); res(choices[Number(b.dataset.k)]); }));
-    d.querySelector('#ch_x').onclick = () => { d.remove(); res(null); };
-  });
-
-  function edit(s, nOnly) {
-    const oi = it.find(x => x.id === s.order_item_id) || {};
-    const isP = s.production_stages?.code === 'printing' && (s.poste || 1) === 1;
-    const cur = asBy[s.id] || [], sel = new Set(cur);
-    const lwKey = 'lastw_' + (s.production_stages?.code || '');
-    if (!nOnly && !cur.length) { try { JSON.parse(localStorage.getItem(lwKey) || '[]').forEach(id => { if (wk.some(w => w.id === id && w.active)) sel.add(id); }); } catch (e) {} }
-    let done = s.status === 'completed';
-    const o = document.createElement('div');
-    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:50';
-    o.innerHTML = `<div class="card f" style="width:100%;max-width:720px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0">
-    <b>${esc(label(s))}</b>
-    ${nOnly ? '<div id="e_w" hidden></div>' : `<small>${t('p_workers')}</small>
-    <div id="e_w" style="display:flex;flex-wrap:wrap;gap:6px">${wk.filter(w => w.active || sel.has(w.id)).map(w => `<button type="button" class="chip ${sel.has(w.id) ? 'on' : ''}" data-w="${w.id}">${esc(w.full_name)}</button>`).join('')}</div>`}
-    <input id="e_q" type="number" inputmode="decimal" min="0" value="${s.done_quantity || ''}" placeholder="${t('p_qty')}" style="font-size:24px;font-weight:700;min-height:60px;text-align:center">
-    <div style="display:flex;flex-wrap:wrap;gap:8px">${[10, 50, 100, 500, 1000].map(n => `<button type="button" class="chip" data-add="${n}">+${n}</button>`).join('')}${oi.quantity ? `<button type="button" class="chip" id="e_all">${t('p_all')} ${oi.quantity}</button>` : ''}</div>
-    ${nOnly ? '<span id="e_d" hidden></span>' : `<button type="button" class="chip ${done ? 'on' : ''}" id="e_d">${t('p_done')}</button>`}
-    ${isP ? `<small>${S.lang === 'ar' ? 'الهدر (عدد القطع التالفة)' : 'Gâche (nombre de pièces)'}</small>
-    <input id="e_wa" type="number" inputmode="numeric" min="0" step="1" placeholder="0" style="font-size:20px;min-height:52px;text-align:center">
-    <div id="e_sh" class="muted" style="font-weight:700"></div>` : ''}
-    <div class="err" id="e_e" role="alert"></div>
-    <div style="position:sticky;bottom:0;background:#fff;padding:8px 0;display:flex;flex-direction:column;gap:8px">
-    <button class="btn" id="e_s" style="min-height:56px;font-size:18px">${t('o_save')}</button>
-    ${!nOnly && s.production_stages?.code === 'printing' ? `<button class="btn out" id="e_p">${t('p_poste')}</button>` : ''}
-    <button class="btn out" id="e_c" style="min-height:52px">${t('o_cancel')}</button></div></div>`;
-    document.body.appendChild(o);
-    const close = () => o.remove();
-    const q = x => o.querySelector(x);
-    q('#e_c').onclick = close;
-    o.querySelectorAll('[data-add]').forEach(b => (b.onclick = () => { q('#e_q').value = Number(q('#e_q').value || 0) + Number(b.dataset.add); }));
-    const upSh = () => { const el = q('#e_sh'); if (!el) return; const pps = Math.floor(Number(oi.pieces_per_sheet) || 0), n = Number(q('#e_q').value || 0) + Math.floor(Number(q('#e_wa').value || 0)); el.textContent = pps > 0 && n > 0 ? (S.lang === 'ar' ? `سيُنقص من المخزون: ${Math.ceil(n / pps)} ورقة` : `Sera déduit du stock : ${Math.ceil(n / pps)} feuilles`) : ''; };
-    ['#e_q', '#e_wa'].forEach(i => q(i) && q(i).addEventListener('input', upSh));
-    o.querySelectorAll('[data-add],#e_all').forEach(b => b.addEventListener('click', upSh));
-    upSh
+    d.querySelector('#ch_x').onclick = () => {
