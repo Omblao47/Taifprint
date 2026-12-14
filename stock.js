@@ -54,12 +54,12 @@ export async function render(m) {
       body = types.map(x => { const its = items.filter(i => i.paper_type_id === x.id); return its.length ? navBtn('data-nt', x.id, nm(x), `${nf(sum(its))} ${t('s_sheets')}`) : ''; }).join('') || `<div class="muted">${t('s_none')}</div>`;
     } else if (!fG) {
       const ty = types.find(x => x.id === fT), its = items.filter(i => i.paper_type_id === fT);
-      crumb = `<button class="btn out" data-nb="0">← ${esc(ty ? nm(ty) : '')}</button>`;
+      crumb = `<button class="btn out" data-nb="0" style="min-height:52px">← ${S.lang === 'ar' ? 'رجوع إلى الأنواع' : 'Retour aux types'} <small>(${esc(ty ? nm(ty) : '')})</small></button>`;
       const gs = [...new Set(its.map(i => i.gsm))].sort((a, b) => a - b);
       body = gs.map(g => navBtn('data-ng', g, g + ' g', `${nf(sum(its.filter(i => i.gsm === g)))} ${t('s_sheets')}`)).join('') || `<div class="muted">${t('s_none')}</div>`;
     } else {
       const ty = types.find(x => x.id === fT);
-      crumb = `<button class="btn out" data-nb="1">← ${esc(ty ? nm(ty) : '')} · ${esc(fG)} g</button>`;
+      crumb = `<button class="btn out" data-nb="1" style="min-height:52px">← ${S.lang === 'ar' ? 'رجوع إلى الأوزان' : 'Retour aux grammages'} <small>(${esc(ty ? nm(ty) : '')} · ${esc(fG)} g)</small></button>`;
       body = items.filter(i => i.paper_type_id === fT && String(i.gsm) === fG).sort((a, b) => Number(a.width_cm) * Number(a.length_cm) - Number(b.width_cm) * Number(b.length_cm)).map(itemCard).join('') || `<div class="muted">${t('s_none')}</div>`;
     }
     return `${addB}<div class="f">${searchB}${crumb}<div id="sl" class="f">${body}</div></div>`;
@@ -153,4 +153,4 @@ export async function render(m) {
     };
   }
   draw();
-}
+                                                                                                                                                 }
