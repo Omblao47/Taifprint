@@ -1,7 +1,7 @@
 import { sb, S, t, $, esc, addText } from './core.js';
 addText({
-ar:{s_dash:'اللوحة',s_items:'الأصناف',s_total:'إجمالي الأوراق',s_count:'الأصناف',s_low:'منخفضة المخزون',s_value:'قيمة المخزون',s_buy:'شراء',s_issue:'صرف وإرجاع',s_count_btn:'جرد',s_lowlist:'أصناف تحتاج شراء',s_lastbuy:'آخر المشتريات',s_lastiss:'آخر عمليات الصرف',s_add:'إضافة صنف ورق',s_type:'نوع الورق',s_gsm:'الوزن (غرام GSM)',s_w:'العرض (سم)',s_l:'الطول (سم)',s_min:'الحد الأدنى (أوراق)',s_sheets:'ورقة',s_search:'ابحث بالنوع أو الوزن أو القياس',s_all:'الكل',s_dup:'هذا الصنف موجود مسبقاً',s_req:'أكمل النوع والوزن والعرض والطول',s_avg:'متوسط التكلفة',s_val:'القيمة',s_editmin:'تعديل الحد الأدنى',s_none:'لا توجد أصناف بعد',s_noissue:'لا توجد عمليات',s_ream:'رزمة',s_draft:'مسودة',s_confirmed:'مؤكَّد',s_cancelled:'ملغى',s_cur:'د.ج'},
-fr:{s_dash:'Tableau',s_items:'Articles',s_total:'Total des feuilles',s_count:'Articles',s_low:'Stock bas',s_value:'Valeur du stock',s_buy:'Achat',s_issue:'Sortie / Retour',s_count_btn:'Inventaire',s_lowlist:'Articles à racheter',s_lastbuy:'Derniers achats',s_lastiss:'Dernières sorties',s_add:'Ajouter un papier',s_type:'Type de papier',s_gsm:'Grammage (GSM)',s_w:'Largeur (cm)',s_l:'Longueur (cm)',s_min:'Minimum (feuilles)',s_sheets:'feuilles',s_search:'Rechercher par type, grammage ou format',s_all:'Tous',s_dup:'Cet article existe déjà',s_req:'Renseignez type, grammage, largeur et longueur',s_avg:'Coût moyen',s_val:'Valeur',s_editmin:'Modifier le minimum',s_none:'Aucun article',s_noissue:'Aucune opération',s_ream:'ramettes',s_draft:'Brouillon',s_confirmed:'Confirmé',s_cancelled:'Annulé',s_cur:'DA'}});
+ar:{s_dash:'اللوحة',s_items:'الأصناف',s_total:'إجمالي الأوراق',s_count:'الأصناف',s_low:'منخفضة المخزون',s_value:'قيمة المخزون',s_buy:'شراء',s_issue:'صرف وإرجاع',s_count_btn:'جرد',s_rem:'الفائض ♻',s_hist:'السجل',s_lowwarn:'أصناف تحت الحد الأدنى',s_wa:'طلب شراء عبر واتساب',s_hnone:'لا توجد حركات',s_remnone:'لا يوجد فائض بالمخزون',s_close:'إغلاق',s_k_purchase:'شراء',s_k_issue:'سحب',s_k_return:'إرجاع',s_k_count_adjust:'جرد',s_need:'المطلوب',s_lowlist:'أصناف تحتاج شراء',s_lastbuy:'آخر المشتريات',s_lastiss:'آخر عمليات الصرف',s_add:'إضافة صنف ورق',s_type:'نوع الورق',s_gsm:'الوزن (غرام GSM)',s_w:'العرض (سم)',s_l:'الطول (سم)',s_min:'الحد الأدنى (أوراق)',s_sheets:'ورقة',s_search:'ابحث بالنوع أو الوزن أو القياس',s_all:'الكل',s_dup:'هذا الصنف موجود مسبقاً',s_req:'أكمل النوع والوزن والعرض والطول',s_avg:'متوسط التكلفة',s_val:'القيمة',s_editmin:'تعديل الحد الأدنى',s_none:'لا توجد أصناف بعد',s_noissue:'لا توجد عمليات',s_ream:'رزمة',s_draft:'مسودة',s_confirmed:'مؤكَّد',s_cancelled:'ملغى',s_cur:'د.ج'},
+fr:{s_dash:'Tableau',s_items:'Articles',s_total:'Total des feuilles',s_count:'Articles',s_low:'Stock bas',s_value:'Valeur du stock',s_buy:'Achat',s_issue:'Sortie / Retour',s_count_btn:'Inventaire',s_rem:'Chutes ♻',s_hist:'Historique',s_lowwarn:'articles sous le minimum',s_wa:'Commande d’achat WhatsApp',s_hnone:'Aucun mouvement',s_remnone:'Aucune chute en stock',s_close:'Fermer',s_k_purchase:'Achat',s_k_issue:'Sortie',s_k_return:'Retour',s_k_count_adjust:'Inventaire',s_need:'À commander',s_lowlist:'Articles à racheter',s_lastbuy:'Derniers achats',s_lastiss:'Dernières sorties',s_add:'Ajouter un papier',s_type:'Type de papier',s_gsm:'Grammage (GSM)',s_w:'Largeur (cm)',s_l:'Longueur (cm)',s_min:'Minimum (feuilles)',s_sheets:'feuilles',s_search:'Rechercher par type, grammage ou format',s_all:'Tous',s_dup:'Cet article existe déjà',s_req:'Renseignez type, grammage, largeur et longueur',s_avg:'Coût moyen',s_val:'Valeur',s_editmin:'Modifier le minimum',s_none:'Aucun article',s_noissue:'Aucune opération',s_ream:'ramettes',s_draft:'Brouillon',s_confirmed:'Confirmé',s_cancelled:'Annulé',s_cur:'DA'}});
 
 let seg = 'dash', q = '', fT = '', fG = '', fS = '';
 const nf = n => Number(n || 0).toLocaleString('fr-FR');
@@ -31,6 +31,7 @@ export async function render(m) {
   const card = (l, n, c) => `<div class="card"><small>${l}</small><div class="num" style="color:${c}">${n}</div></div>`;
 
   const dash = () => `<div class="grid">${card(t('s_total'), nf(total), 'var(--blue)')}${card(t('s_count'), items.length, 'var(--green)')}${card(t('s_low'), lows.length, 'var(--amber)')}</div>
+  ${lows.length ? `<div class="card" role="alert" style="border:2px solid #C62828;color:#C62828;box-shadow:none"><b>⚠ ${lows.length} ${t('s_lowwarn')}</b>${isM ? `<button class="btn" data-wa="1" style="margin-top:8px;background:#1FA855;border-color:#1FA855">📲 ${t('s_wa')}</button>` : ''}</div>` : ''}
   <button class="btn" data-open="paperadd">${S.lang === 'ar' ? 'إضافة كمية' : 'Ajouter une quantité'}</button>
   ${isM ? `<button class="btn out" data-open="papercount">${t('s_count_btn')}</button>` : ''}
   <h2>${t('s_lowlist')}</h2><div class="card">${lows.map(i => `<div class="row"><span>${esc(label(i))}</span><span class="badge late">${nf(i.sheets_on_hand)} / ${nf(i.min_sheets)}</span></div>`).join('') || `<div class="muted">—</div>`}</div>
@@ -38,7 +39,7 @@ export async function render(m) {
 
   const itemCard = i => `<div class="card f"><div class="row" style="border:0;padding:0"><b>${esc(label(i))}</b><span class="badge ${i.is_low || i.sheets_on_hand < 0 ? 'late' : ''}">${nf(i.sheets_on_hand)} ${t('s_sheets')}</span></div>
       <small style="color:var(--mute)">${t('s_min')}: ${nf(i.min_sheets)}</small>
-      <button class="btn out" data-min="${i.id}" style="min-height:40px">${t('s_editmin')}</button></div>`;
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn out" data-min="${i.id}" style="min-height:40px">${t('s_editmin')}</button><button class="btn out" data-hist="${i.id}" style="min-height:40px">📜 ${t('s_hist')}</button></div></div>`;
   const navBtn = (attr, val, title, sub) => `<button class="btn out" ${attr}="${esc(val)}" style="min-height:64px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px"><b>${esc(title)}</b><span class="badge">${sub}</span></button>`;
   const sum = arr => arr.reduce((a, i) => a + i.sheets_on_hand, 0);
   const itemsView = () => {
@@ -64,9 +65,37 @@ export async function render(m) {
     return `${addB}<div class="f">${searchB}${crumb}<div id="sl" class="f">${body}</div></div>`;
   };
 
+  const remView = () => {
+    const rs = items.filter(i => /\((فائض|reste)\)/i.test(`${i.name_ar} ${i.name_fr || ''}`) && i.sheets_on_hand > 0);
+    return rs.length ? rs.map(i => `<div class="card f"><div class="row" style="border:0;padding:0"><b>${esc(label(i))}</b><span class="badge">${nf(i.sheets_on_hand)} ${t('s_sheets')}</span></div><button class="btn out" data-hist="${i.id}" style="min-height:40px">📜 ${t('s_hist')}</button></div>`).join('') : `<div class="muted">${t('s_remnone')}</div>`;
+  };
+  const waOrder = () => {
+    const lines = lows.map(i => `• ${label(i)} — ${nf(i.sheets_on_hand)} / ${nf(i.min_sheets)} (${t('s_need')}: ${nf(Math.max(0, i.min_sheets * 2 - i.sheets_on_hand))} ${t('s_sheets')})`);
+    const txt = `${S.lang === 'ar' ? 'طلب شراء ورق' : 'Commande de papier'}\n${lines.join('\n')}`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+  };
+  const KL = { purchase: 's_k_purchase', issue: 's_k_issue', return: 's_k_return', count_adjust: 's_k_count_adjust' };
+  async function showHist(id) {
+    const it = byId[id];
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:70;padding:16px';
+    d.innerHTML = `<div class="card f" style="width:100%;max-width:440px;max-height:85vh;overflow:auto"><b>${esc(it ? label(it) : '')}</b><div id="hh" class="muted">…</div><button class="btn out" id="hx">${t('s_close')}</button></div>`;
+    document.body.appendChild(d);
+    d.querySelector('#hx').onclick = () => d.remove();
+    const { data, error } = await sb.from('paper_movements').select('kind,sheets,note,order_id,created_at').eq('paper_item_id', id).order('created_at', { ascending: false }).limit(40);
+    const box = d.querySelector('#hh');
+    if (error) { box.textContent = t('err') + ': ' + error.message; return; }
+    const ids = [...new Set((data || []).map(x => x.order_id).filter(Boolean))];
+    const on = ids.length ? Object.fromEntries(((await sb.from('orders').select('id,order_number').in('id', ids)).data || []).map(o => [o.id, o.order_number])) : {};
+    box.className = '';
+    box.innerHTML = (data || []).map(x => `<div class="row"><span>${t(KL[x.kind] || 's_hist')}${x.order_id && on[x.order_id] ? ' · ' + esc(on[x.order_id]) : ''}<br><small style="color:var(--mute)">${esc(String(x.created_at).slice(0, 16).replace('T', ' '))}${x.note ? ' · ' + esc(x.note) : ''}</small></span><b style="color:${x.sheets < 0 ? '#C62828' : '#1B7F3B'}">${x.sheets > 0 ? '+' : ''}${nf(x.sheets)}</b></div>`).join('') || `<div class="muted">${t('s_hnone')}</div>`;
+  }
+
   const draw = () => {
     const sg = (k, l) => `<button class="btn ${seg === k ? '' : 'out'}" data-seg="${k}">${l}</button>`;
-    m.innerHTML = `<div class="grid">${sg('dash', t('s_dash'))}${sg('items', t('s_items'))}</div><div id="sb" class="f">${seg === 'dash' ? dash() : itemsView()}</div>`;
+    m.innerHTML = `<div class="grid" style="grid-template-columns:repeat(3,1fr)">${sg('dash', t('s_dash'))}${sg('items', t('s_items'))}${sg('rem', t('s_rem'))}</div><div id="sb" class="f">${seg === 'dash' ? dash() : seg === 'rem' ? remView() : itemsView()}</div>`;
+    m.querySelectorAll('[data-wa]').forEach(b => (b.onclick = waOrder));
+    m.querySelectorAll('[data-hist]').forEach(b => (b.onclick = () => showHist(b.dataset.hist)));
     m.querySelectorAll('[data-seg]').forEach(b => (b.onclick = () => { seg = b.dataset.seg; draw(); }));
     m.querySelectorAll('[data-open]').forEach(b => (b.onclick = () => openMod(b.dataset.open)));
     m.querySelectorAll('[data-add]').forEach(b => (b.onclick = addForm));
