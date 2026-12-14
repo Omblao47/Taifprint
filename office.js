@@ -31,7 +31,7 @@ export async function render(m) {
     const upd = await prepItem(i, ctx);
     if (Object.keys(upd).length) { const { error } = await sb.from('order_items').update(upd).eq('id', i.id); if (!error) Object.assign(i, upd); }
   }
-  const sts = its.length ? (await sb.from('order_item_stages').select('id,order_item_id,status,production_stages(code,name_ar,name_fr,is_office)').in('order_item_id', its.map(i => i.id))).data || [] : [];
+  const sts = its.length ? (await sb.from('order_item_stages').select('id,order_item_id,status,done_quantity,production_stages(code,name_ar,name_fr,is_office)').in('order_item_id', its.map(i => i.id))).data || [] : [];
   const office = sts.filter(s => s.production_stages?.is_office);
   const nm = s => (S.lang === 'ar' ? s.production_stages?.name_ar : s.production_stages?.name_fr);
 
@@ -41,6 +41,7 @@ export async function render(m) {
     const info = [i.paper, i.grammage && i.grammage + ' g', i.size].filter(Boolean).join(' · ');
     return `<div class="card f" data-item="${i.id}"><b>${esc(i.product_name)}</b> <small>· ${t('f_qty')}: ${i.quantity}${info ? ' · ' + esc(info) : ''}</small>
     ${ss.map(stageRow).join('')}
+    ${ss.some(x => ['plates', 'die_check'].includes(x.production_stages.code) && x.status !== 'completed') ? `<div class="card" role="alert" style="border:2px solid #C62828;color:#C62828;box-shadow:none"><b>⚠ ${S.lang === 'ar' ? 'هل توفّر؟ (الألواح / فورم ديكوب غير مؤكدة)' : 'Disponible ? (plaques / moule non confirmés)'}</b></div>` : ''}
     <b style="margin-top:6px">${t('f_feas')}</b>
     <div class="grid" data-sel><select data-pt aria-label="paper type"></select><select data-gs aria-label="grammage"></select></div>
     <div data-sizes class="f"></div>
@@ -50,16 +51,26 @@ export async function render(m) {
     <div data-res class="muted">${resLine(i, Number(i.sheet_w_cm), Number(i.sheet_l_cm), Number(i.piece_w_cm), Number(i.piece_l_cm), Number(i.pieces_per_sheet), i.quantity)}</div><div class="err" data-e role="alert"></div>
     <button class="btn" data-fs="${i.id}">${t('f_save')}</button></div>`;
   };
+  const pct = mine => {
+    let n = 0, sum = 0;
+    for (const i of mine) for (const x of sts.filter(y => y.order_item_id === i.id && y.status !== 'skipped')) {
+      n++;
+      if (x.status === 'completed') sum += 1;
+      else if (Number(x.done_quantity) > 0 && Number(i.quantity) > 0) sum += Math.min(0.99, Number(x.done_quantity) / Number(i.quantity));
+    }
+    return n ? Math.round(sum / n * 100) : 0;
+  };
   const orderCard = o => {
     const mine = its.filter(i => i.order_id === o.id).sort((a, b) => a.line_no - b.line_no);
+    const pc = pct(mine);
     return `<details class="card" data-oid="${o.id}" ${open.has(o.id) ? 'open' : ''}><summary style="cursor:pointer;list-style:none">
       <div class="row" style="border:0;padding:0"><b>${esc(mine.map(i => i.product_name).join(' + '))}</b><span class="badge">${esc(o.due_date || '—')}</span></div>
-      <small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cName[o.customer_id] || '')}</small></summary>
+      <small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cName[o.customer_id] || '')}</small>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><div style="flex:1;height:8px;background:#E3E8F0;border-radius:4px"><div style="width:${pc}%;height:8px;background:var(--green);border-radius:4px"></div></div><b>${pc}%</b></div></summary>
       ${mine.map(itemBlock).join('')}
       <div class="f"><div class="err" data-oe role="alert"></div>${S.profile.role === 'manager' ? `<button class="btn out" data-rpt="${o.id}" style="min-height:52px">📊 ${t('f_report')}</button>` : ''}<button class="btn" data-send="${o.id}">${t('f_send')}</button></div></details>`;
   };
-  m.innerHTML = `${S.profile.role === 'manager' ? `<button class="btn out" id="cs">${t('f_settings')}</button>` : ''}${orders.length ? orders.map(orderCard).join('') : `<div class="muted">${t('f_none')}</div>`}`;
-  if ($('#cs')) $('#cs').onclick = async () => { const mod = await import(`./cutsettings.js?v=${Date.now()}`); await mod.render(m, () => render(m)); };
+  m.innerHTML = `${orders.length ? orders.map(orderCard).join('') : `<div class="muted">${t('f_none')}</div>`}`;
   m.querySelectorAll('details').forEach(d => (d.ontoggle = () => (d.open ? open.add(d.dataset.oid) : open.delete(d.dataset.oid))));
 
   m.querySelectorAll('[data-st]').forEach(b => (b.onclick = async () => {
