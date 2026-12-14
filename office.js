@@ -11,7 +11,7 @@ const resLine = (i, sw, sl, pw, pl, pps, q) => {
   const w = wasteOf(sw, sl, pw, pl, pps);
   return `${t('f_res')}: ${pps} · ${t('f_sheets')}: ${Math.ceil(q / pps)}${w == null ? '' : ` · ${t('f_waste')}: ${w.toFixed(1)}%${w > 20 ? ' ' + t('f_warn20') : ''}`}`;
 };
-const OFFICE = ['feasibility', 'design', 'montage', 'client_approval'];
+const OFFICE = ['feasibility', 'design', 'plates', 'die_check', 'montage', 'client_approval'];
 const open = new Set(), forced = new Set();
 
 export async function render(m) {
@@ -85,9 +85,9 @@ export async function render(m) {
     const tp = sel.value, gs = gsel.value;
     const auto = matchPapers(i.paper, i.grammage, ctx.papers);
     c.querySelector('[data-sel]').style.display = auto.length ? 'none' : '';
-    if (!auto.length && (!tp || !gs)) { box.innerHTML = `<div class="muted">${ar ? 'لم أجد هذا الورق في المخزون، اختر النوع والوزن' : 'Papier introuvable en stock : choisissez type et grammage'}</div>`; return; }
     const pw = num(c, 'pw'), pl = num(c, 'pl'), q = Number(i.quantity);
-    const list = auto.length ? auto : ctx.papers.filter(p => pnm(p) === tp && String(p.gsm) === gs);
+    const manual = !auto.length && tp && gs;
+    const list = auto.length ? auto : manual ? ctx.papers.filter(p => pnm(p) === tp && String(p.gsm) === gs) : ctx.papers;
     const rows = [];
     for (const p of list) {
       let pps = 0;
@@ -98,9 +98,11 @@ export async function render(m) {
     ok.sort((a, b) => a.w - b.w);
     const bestId = ok.length ? ok[0].p.id : null;
     rows.sort((a, b) => (a.pps > 0 ? 0 : 1) - (b.pps > 0 ? 0 : 1) || (a.w ?? 0) - (b.w ?? 0));
-    box.innerHTML = rows.map(r => {
+    const shown = auto.length || manual ? rows : rows.slice(0, 8);
+    const hint = auto.length ? '' : `<div class="muted">${ar ? 'لم أطابق ورق الطلبية بالمخزون — هذه أقل المقاسات هدراً من كل المخزون (يمكنك التضييق بالنوع والوزن)' : 'Papier non reconnu : meilleurs formats de tout le stock (filtrez par type/grammage)'}</div>`;
+    box.innerHTML = hint + shown.map(r => {
       const p = r.p, need = r.pps > 0 ? Math.ceil(q / r.pps) : 0, short = r.pps > 0 && Number(p.sheets_on_hand) < need;
-      const line = `${Number(p.width_cm)}×${Number(p.length_cm)}${r.pps > 0 ? ` · ${r.pps}/${ar ? 'ورقة' : 'feuille'} · ${ar ? 'هدر' : 'chute'} ${r.w.toFixed(1)}%` : (pw > 0 && pl > 0 ? ` · ${ar ? 'القطعة لا تتسع' : 'ne rentre pas'}` : '')} · ${ar ? 'مخزون' : 'stock'} ${p.sheets_on_hand}${short ? ' ⚠' : ''}`;
+      const line = `${auto.length ? '' : (ar ? p.name_ar : (p.name_fr || p.name_ar)) + ' ' + p.gsm + 'g · '}${Number(p.width_cm)}×${Number(p.length_cm)}${r.pps > 0 ? ` · ${r.pps}/${ar ? 'ورقة' : 'feuille'} · ${ar ? 'هدر' : 'chute'} ${r.w.toFixed(1)}%` : (pw > 0 && pl > 0 ? ` · ${ar ? 'القطعة لا تتسع' : 'ne rentre pas'}` : '')} · ${ar ? 'مخزون' : 'stock'} ${p.sheets_on_hand}${short ? ' ⚠' : ''}`;
       const rem = /\((فائض|reste)\)/i.test(`${p.name_ar || ''} ${p.name_fr || ''}`);
       return `<button type="button" class="btn ${p.id === bestId ? '' : 'out'}" data-pick="${p.id}" data-pps="${r.pps}" style="min-height:52px;text-align:start">${p.id === bestId ? (ar ? '⭐ الأقل هدراً · ' : '⭐ Moins de chute · ') : ''}${rem ? '♻ ' : ''}${esc(line)}</button>`;
     }).join('') || `<div class="muted">${ar ? 'لا توجد مقاسات' : 'Aucun format'}</div>`;
@@ -112,7 +114,7 @@ export async function render(m) {
       box.querySelectorAll('[data-pick]').forEach(x => (x.style.outline = x === b ? '3px solid var(--blue, #1d7fe0)' : ''));
     }));
     // لم يُحدَّد مقاس بعد: اقترح الأفضل تلقائياً (يبقى لك التغيير والحفظ)
-    if (bestId && !(num(c, 'sw') > 0) && !c.dataset.auto) { c.dataset.auto = '1'; const bb = box.querySelector(`[data-pick="${bestId}"]`); if (bb) bb.click(); }
+    if (bestId && (auto.length || manual) && !(num(c, 'sw') > 0) && !c.dataset.auto) { c.dataset.auto = '1'; const bb = box.querySelector(`[data-pick="${bestId}"]`); if (bb) bb.click(); }
   }
   function fillGs(c, keepGs) {
     const tp = c.querySelector('[data-pt]').value, g = c.querySelector('[data-gs]');
