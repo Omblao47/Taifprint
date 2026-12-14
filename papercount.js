@@ -30,11 +30,11 @@ export async function render(m, back) {
       const types = [...new Set(items.map(nm))];
       html = types.map(n => { const l = items.filter(i => nm(i) === n), k = nTyped(l); return navBtn(n, `${l.length}${k ? ` · ✓${k}` : ''}`, `data-t="${esc(n)}"`); }).join('');
     } else if (!cG) {
-      html = `<button type="button" class="btn out" data-up="0" style="min-height:44px">← ${esc(cT)}</button>`;
+      html = `<button type="button" class="btn out" data-up="0" style="min-height:52px">← ${S.lang === 'ar' ? 'رجوع إلى الأنواع' : 'Retour aux types'} <small>(${esc(cT)})</small></button>`;
       const gs = [...new Set(items.filter(i => nm(i) === cT).map(i => i.gsm))].sort((x, y) => x - y);
       html += gs.map(g => { const l = items.filter(i => nm(i) === cT && i.gsm === g), k = nTyped(l); return navBtn(`${g} g`, `${l.length}${k ? ` · ✓${k}` : ''}`, `data-g="${g}"`); }).join('');
     } else {
-      html = `<button type="button" class="btn out" data-up="1" style="min-height:44px">← ${esc(cT)} · ${cG} g</button>`;
+      html = `<button type="button" class="btn out" data-up="1" style="min-height:52px">← ${S.lang === 'ar' ? 'رجوع إلى الأوزان' : 'Retour aux grammages'} <small>(${esc(cT)} · ${cG} g)</small></button>`;
       html += items.filter(i => nm(i) === cT && String(i.gsm) === String(cG)).map(row).join('');
     }
     box.innerHTML = html;
@@ -100,5 +100,4 @@ export async function render(m, back) {
       $('#cb2').onclick = back;
     } catch (e) { console.error(e); err(t('err') + ': ' + (e.message || e)); btn.disabled = false; }
   }
-  }
-  
+}
