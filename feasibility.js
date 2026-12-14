@@ -16,7 +16,7 @@ export async function checkFeasibility(items) {
   const nm = p => (S.lang === 'ar' ? p.name_ar : p.name_fr) || p.name_ar || p.name_fr;
   const out = [], need = {};
   for (const it of items) {
-    const r = { name: it.product_name, status: 'unknown', alert: false };
+    const r = { name: it.product_name, status: 'unknown', alert: false, ptxt: `${it.paper || ''}${it.grammage ? ' / ' + it.grammage : ''}` };
     out.push(r);
     const piece = parseSize(it.size), qty = num(it.quantity);
     const cands = matchPapers(it.paper, it.grammage, papers);
@@ -58,7 +58,7 @@ export function feasibilityDialog(results) {
     const rows = results.filter(r => r.status !== 'unknown').map(r => {
       const bad = r.status === 'short' || r.status === 'toobig' || r.status === 'nopaper', warn = r.status === 'low';
       const col = bad ? '#C62828' : warn ? '#B26A00' : '#0B7A4B', bg = bad ? '#FDECEA' : warn ? '#FFF4E0' : '#E8F6EF';
-      const msg = r.status === 'nopaper' ? t('fz_nop') : r.status === 'toobig' ? t('fz_big') : r.status === 'short' ? `${t('fz_short')} — ${t('fz_lack')} ${fmt(r.lack)} ${t('fz_sh')}` : r.status === 'low' ? t('fz_low') : '✔';
+      const msg = r.status === 'nopaper' ? `${t('fz_nop')} («${esc(r.ptxt)}»)` : r.status === 'toobig' ? t('fz_big') : r.status === 'short' ? `${t('fz_short')} — ${t('fz_lack')} ${fmt(r.lack)} ${t('fz_sh')}` : r.status === 'low' ? t('fz_low') : '✔';
       const det = r.label ? `<br><small>${esc(r.label)}<br>${t('fz_need')}: ${fmt(r.total)} ${t('fz_sh')} · ${t('fz_have')}: ${fmt(r.have)} · ${t('fz_left')}: ${fmt(r.left)}${r.min ? ` · ${t('fz_min')}: ${fmt(r.min)}` : ''}<br>${fmt(r.pps)} ${t('fz_pps')}</small>` : '';
       return `<div style="background:${bg};border:2px solid ${col};border-radius:12px;padding:10px;color:${col}"><b>${esc(r.name)}</b><br><b>${esc(msg)}</b>${det}</div>`;
     }).join('');
