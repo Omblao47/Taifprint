@@ -1,4 +1,5 @@
 import { sb, S, t, $, esc, addText } from './core.js';
+import { waBtn, waIcon } from './waicon.js';
 import { askPending } from './jobtype.js';
 addText({
 ar:{o_orders:'الطلبات',o_share:'مشاركة واتساب',o_customers:'الزبائن',o_archive:'الأرشيف',o_edit:'تعديل',o_search:'ابحث بالاسم أو الرقم أو الهاتف',o_new:'طلبية جديدة',o_newc:'زبون جديد',o_name:'الاسم',o_phone:'الهاتف',o_addr:'العنوان',o_ind:'فرد',o_co:'شركة',o_save:'حفظ',o_cancel:'إلغاء',o_deposit:'العربون',o_rest:'المتبقي',o_noc:'لا يوجد زبائن بعد',o_due:'التسليم',o_cur:'د.ج',o_req:'الاسم مطلوب',a_all:'الكل',a_perm:'دائم',a_temp:'مؤقت',a_unset:'غير محدد',a_reorder:'تكرار العملية',a_date:'تاريخ التسليم الجديد',a_done:'تم إنشاء الطلبية',a_none:'الأرشيف فارغ',a_hist:'طلبيات الزبون',a_ok:'تأكيد',a_del:'حذف',a_delq:'حذف هذه الطلبية نهائياً مع كل ما يخصها؟',a_yes:'نعم، احذف'},
@@ -39,7 +40,7 @@ export async function render(m) {
     ${hide ? '' : `<div><small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cus[o.customer_id]?.name || '')}</small></div>`}
     <small>${t('o_due')}: ${esc(o.due_date || '—')}${hide ? '' : ` · ${t('o_deposit')}: ${money(o.deposit_amount)} · ${t('o_rest')}: ${money(o.total_amount - o.deposit_amount)} ${t('o_cur')}`}</small>
     ${can ? `<button class="btn out" data-rep="${o.id}" style="min-height:48px">${t('a_reorder')}</button>` : ''}
-    ${mgr ? `<button class="btn out" data-share="${o.id}" data-st="${o.status}" style="min-height:48px">💬 ${t('o_share')}</button>` : ''}
+    ${mgr ? `${waBtn(`data-share="${o.id}" data-st="${o.status}"`, '', 48)}` : ''}
     ${mgr ? `<button class="btn out" data-del="${o.id}" style="min-height:40px">${t('a_del')}</button>` : ''}</div>`;
   };
   const list = () => {
