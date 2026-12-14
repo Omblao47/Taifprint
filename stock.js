@@ -34,6 +34,8 @@ export async function render(m) {
   ${lows.length ? `<div class="card" role="alert" style="border:2px solid #C62828;color:#C62828;box-shadow:none"><b>⚠ ${lows.length} ${t('s_lowwarn')}</b>${isM ? `<button class="btn" data-wa="1" style="margin-top:8px;background:#1FA855;border-color:#1FA855">📲 ${t('s_wa')}</button>` : ''}</div>` : ''}
   <button class="btn" data-open="paperadd">${S.lang === 'ar' ? 'إضافة كمية' : 'Ajouter une quantité'}</button>
   ${isM ? `<button class="btn out" data-open="papercount">${t('s_count_btn')}</button>` : ''}
+  <button class="btn out" data-open="filmstock">🎞️ ${S.lang === 'ar' ? 'أفلام التغليف الحراري' : 'Films de pelliculage'}</button>
+  ${isM ? `<button class="btn out" data-open="othermat">📝 ${S.lang === 'ar' ? 'مواد أخرى (واتساب)' : 'Autres matières (WhatsApp)'}</button>` : ''}
   <h2>${t('s_lowlist')}</h2><div class="card">${lows.map(i => `<div class="row"><span>${esc(label(i))}</span><span class="badge late">${nf(i.sheets_on_hand)} / ${nf(i.min_sheets)}</span></div>`).join('') || `<div class="muted">—</div>`}</div>
   <h2>${t('s_lastiss')}</h2><div class="card">${iss.map(x => `<div class="row"><span>${esc(byId[x.paper_item_id] ? label(byId[x.paper_item_id]) : '')}<br><small style="color:var(--mute)">${esc(oName[x.order_id] || '')} · ${esc(x.issue_date)}</small></span><span><b>${nf(x.sheets)}</b> <span class="badge">${t('s_' + x.status)}</span></span></div>`).join('') || `<div class="muted">${t('s_noissue')}</div>`}</div>`;
 
@@ -153,4 +155,4 @@ export async function render(m) {
     };
   }
   draw();
-                                                                                                                                                 }
+}
