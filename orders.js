@@ -14,10 +14,16 @@ export async function render(m) {
   const R = await Promise.all([
     sb.from('orders').select('*').eq('hidden', false).order('created_at', { ascending: false }).limit(300),
     sb.from('customers').select('id,customer_code,name,phone,address,customer_type').order('name'),
-    sb.from('order_items').select('id,order_id,line_no,product_name')
+    sb.from('order_items').select('id,order_id,line_no,product_name,quantity'),
+    sb.from('order_item_stages').select('order_item_id,status,done_quantity')
   ]);
   for (const r of R) if (r.error) throw r.error;
-  const [orders, customers, items] = R.map(r => r.data || []);
+  const [orders, customers, items, stgs] = R.map(r => r.data || []);
+  const pctOf = oid => {
+    let n = 0, sum = 0;
+    for (const i of items.filter(x => x.order_id === oid)) for (const x of stgs.filter(y => y.order_item_id === i.id && y.status !== 'skipped')) { n++; if (x.status === 'completed') sum += 1; else if (Number(x.done_quantity) > 0 && Number(i.quantity) > 0) sum += Math.min(0.99, Number(x.done_quantity) / Number(i.quantity)); }
+    return n ? Math.round(sum / n * 100) : 0;
+  };
   const cus = Object.fromEntries(customers.map(x => [x.id, x]));
   const names = {};
   items.sort((a, b) => a.line_no - b.line_no).forEach(i => (names[i.order_id] ||= []).push(i.product_name));
@@ -28,6 +34,8 @@ export async function render(m) {
   const orderCard = o => {
     const late = o.due_date && o.due_date < today;
     return `<div class="card"><div class="row"><b>${esc(title(o))}</b><span class="badge ${late ? 'late' : ''}">${esc(t('st')[o.status] || o.status)}</span></div>
+    ${o.released ? `<small>🏭 ${S.lang === 'ar' ? 'في الإنتاج' : 'En production'}</small>` : ''}
+    <div style="display:flex;align-items:center;gap:10px"><div style="flex:1;height:8px;background:#E3E8F0;border-radius:4px"><div style="width:${pctOf(o.id)}%;height:8px;background:var(--green);border-radius:4px"></div></div><b>${pctOf(o.id)}%</b></div>
     ${hide ? '' : `<div><small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cus[o.customer_id]?.name || '')}</small></div>`}
     <small>${t('o_due')}: ${esc(o.due_date || '—')}${hide ? '' : ` · ${t('o_deposit')}: ${money(o.deposit_amount)} · ${t('o_rest')}: ${money(o.total_amount - o.deposit_amount)} ${t('o_cur')}`}</small>
     ${can ? `<button class="btn out" data-rep="${o.id}" style="min-height:48px">${t('a_reorder')}</button>` : ''}
