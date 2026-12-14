@@ -1,3 +1,5 @@
+// رقم النسخة: ارفعه عند كل تحديث للملفات ليصل التغيير إلى الجميع
+const APP_VER = '20261214a';
 import { sb, S, t, $, esc, NAV, ic } from './core.js';
 
 function applyLang() {
@@ -143,7 +145,7 @@ async function tab() {
     }
   }, 12000);
   try {
-    const mod = await import(`./${S.tab}.js?v=${Date.now()}`);
+    const mod = await import(`./${S.tab}.js?v=${APP_VER}`);
     await mod.render(m);
   } catch (e) {
     console.error(e);
