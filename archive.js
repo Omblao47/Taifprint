@@ -3,7 +3,7 @@ addText({
 ar:{r_search:'ابحث بالمنتج أو الرقم أو الزبون',r_none:'الأرشيف فارغ',r_info:'معلومات الطلبية',r_cust:'الزبون',r_no:'رقم الطلبية',r_odate:'تاريخ الطلب',r_due:'تاريخ التسليم',r_deliv:'تم التسليم',r_dm:'طريقة التسليم',r_notes:'ملاحظات الطلبية',r_items:'المنتجات والمراحل',r_started:'بدأت',r_finished:'انتهت',r_workers:'العمال',r_machine:'الآلة',r_qty:'الكمية',r_note:'ملاحظة',r_log:'سجل ما حدث',r_paper:'الورق المصروف',r_sheets:'ورقة',r_loading:'جارٍ التحميل…',r_none2:'لا يوجد',r_cancelled:'ملغاة',r_delivered:'مُسلَّمة',ev_started:'بدأت المرحلة',ev_completed:'اكتملت المرحلة',ev_assigned:'تعيين',ev_quantity:'تسجيل كمية',ev_other:'حدث',r_spec:'المواصفات',r_perm:'دائم',r_temp:'مؤقت',a_unset:'غير محدد',a_qtyn:'الكمية الجديدة',a_reorder:'تكرار العملية',a_date:'تاريخ التسليم الجديد',a_ok:'تأكيد',a_del:'حذف',a_delq:'حذف هذه الطلبية نهائياً مع كل ما يخصها؟',a_yes:'نعم، احذف',a_done:'تم إنشاء الطلبية',o_cancel:'إلغاء',r_jt:'نوع العمل'},
 fr:{r_search:'Rechercher produit, numéro ou client',r_none:'Archive vide',r_info:'Informations',r_cust:'Client',r_no:'N° commande',r_odate:'Date de commande',r_due:'Date de livraison',r_deliv:'Livrée le',r_dm:'Mode de livraison',r_notes:'Remarques',r_items:'Produits et étapes',r_started:'Début',r_finished:'Fin',r_workers:'Opérateurs',r_machine:'Machine',r_qty:'Quantité',r_note:'Remarque',r_log:'Historique',r_paper:'Papier sorti',r_sheets:'feuilles',r_loading:'Chargement…',r_none2:'Aucun',r_cancelled:'Annulée',r_delivered:'Livrée',ev_started:'Étape démarrée',ev_completed:'Étape terminée',ev_assigned:'Affectation',ev_quantity:'Quantité saisie',ev_other:'Événement',r_spec:'Spécifications',r_perm:'Permanent',r_temp:'Temporaire',a_unset:'Non défini',a_qtyn:'Nouvelle quantité',a_reorder:'Répéter la commande',a_date:'Nouvelle date de livraison',a_ok:'Confirmer',a_del:'Supprimer',a_delq:'Supprimer définitivement cette commande et tout ce qui la concerne ?',a_yes:'Oui, supprimer',a_done:'Commande créée',o_cancel:'Annuler',r_jt:'Type de travail'}});
 
-let q = '', flash = '';
+let q = '', flash = '', fSt = 'all', fPd = 'all', grp = false;
 const dt = v => (v ? String(v).replace('T', ' ').slice(0, 16) : '—');
 const dd = v => (v ? String(v).slice(0, 10) : '—');
 
@@ -39,14 +39,36 @@ export async function render(m) {
     <small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cName[o.customer_id] || '')} · ${dd(o.delivered_at || o.due_date)}</small>
     ${o.status === 'delivered' ? `<button class="btn out" data-rep="${o.id}" style="margin-top:8px;min-height:48px">${t('a_reorder')}</button>` : ''}</div>`;
 
+  const AR = S.lang === 'ar';
+  const L = { all: AR ? 'الكل' : 'Tout', del: AR ? 'مسلَّمة' : 'Livrées', can: AR ? 'ملغاة' : 'Annulées', mon: AR ? 'هذا الشهر' : 'Ce mois', yr: AR ? 'هذه السنة' : 'Cette année', grp: AR ? 'حسب الزبون' : 'Par client' };
+  const inPeriod = o => {
+    if (fPd === 'all') return true;
+    const d = String(o.delivered_at || o.due_date || o.created_at || '').slice(0, 10), n = new Date().toISOString().slice(0, 10);
+    return fPd === 'mon' ? d.slice(0, 7) === n.slice(0, 7) : d.slice(0, 4) === n.slice(0, 4);
+  };
+  const chip = (k, v, on) => `<button class="btn ${on ? '' : 'out'}" data-${k}="${v}" style="min-height:44px;padding:0 14px;width:auto">${L[v]}</button>`;
+  const bar = () => `<div style="display:flex;gap:8px;flex-wrap:wrap">${['all', 'del', 'can'].map(v => chip('fs', v, fSt === v)).join('')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${['all', 'mon', 'yr'].map(v => chip('fp', v, fPd === v)).join('')}<button class="btn ${grp ? '' : 'out'}" data-grp="1" style="min-height:44px;padding:0 14px;width:auto">👥 ${L.grp}</button></div>`;
   const list = () => {
     const ql = q.trim().toLowerCase();
-    const rows = orders.filter(o => !ql || hay(o).includes(ql)).map(card).join('');
-    $('#al').innerHTML = rows || `<div class="muted">${t('r_none')}</div>`;
+    const sel = orders.filter(o => (!ql || hay(o).includes(ql)) && (fSt === 'all' || (fSt === 'del' ? o.status === 'delivered' : o.status === 'cancelled')) && inPeriod(o));
+    let html;
+    if (grp) {
+      const by = {};
+      sel.forEach(o => (by[o.customer_id] ||= []).push(o));
+      html = Object.entries(by).sort((a, b) => String(cName[a[0]] || '').localeCompare(String(cName[b[0]] || ''))).map(([cid, os]) => `<details class="card"><summary style="cursor:pointer;list-style:none"><div class="row" style="border:0;padding:0"><b>${esc(cName[cid] || '—')}</b><span class="badge">${os.length}</span></div></summary><div class="f" style="margin-top:8px">${os.map(card).join('')}</div></details>`).join('');
+    } else html = sel.map(card).join('');
+    $('#al').innerHTML = html || `<div class="muted">${t('r_none')}</div>`;
     document.querySelectorAll('#al [data-oid]').forEach(d => { d.onclick = () => openPage(orders.find(x => x.id === d.dataset.oid)); });
     document.querySelectorAll('#al [data-rep]').forEach(b => { b.onclick = e => { e.stopPropagation(); reorder(orders.find(x => x.id === b.dataset.rep)); }; });
   };
-  m.innerHTML = `${flash ? `<div class="card" role="status">${esc(flash)}</div>` : ''}<div class="f"><input id="aq" type="search" placeholder="${t('r_search')}" value="${esc(q)}"></div><div id="al" class="f"></div>`;
+  const wireBar = () => {
+    $('#abar').innerHTML = bar();
+    $('#abar').querySelectorAll('[data-fs]').forEach(b => (b.onclick = () => { fSt = b.dataset.fs; wireBar(); list(); }));
+    $('#abar').querySelectorAll('[data-fp]').forEach(b => (b.onclick = () => { fPd = b.dataset.fp; wireBar(); list(); }));
+    $('#abar').querySelector('[data-grp]').onclick = () => { grp = !grp; wireBar(); list(); };
+  };
+  m.innerHTML = `${flash ? `<div class="card" role="status">${esc(flash)}</div>` : ''}<div class="f"><input id="aq" type="search" placeholder="${t('r_search')}" value="${esc(q)}"></div><div id="abar" class="f"></div><div id="al" class="f"></div>`;
   flash = '';
   // بحث في قاعدة البيانات عن الطلبيات الأقدم من المعروضة
   let tm = null;
@@ -76,6 +98,7 @@ export async function render(m) {
     } catch (e) { console.warn('search', e); }
   };
   $('#aq').oninput = e => { q = e.target.value; list(); clearTimeout(tm); tm = setTimeout(dbSearch, 500); };
+  wireBar();
   list();
 
 
