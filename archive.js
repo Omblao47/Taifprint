@@ -7,17 +7,30 @@ let q = '', flash = '';
 const dt = v => (v ? String(v).replace('T', ' ').slice(0, 16) : '—');
 const dd = v => (v ? String(v).slice(0, 10) : '—');
 
+const inChunks = async (table, sel, col, ids, order) => {
+  const out = [];
+  for (let i = 0; i < ids.length; i += 60) {
+    let q = sb.from(table).select(sel).in(col, ids.slice(i, i + 60));
+    if (order) q = q.order(order);
+    out.push(q);
+  }
+  const rs = await Promise.all(out);
+  for (const r of rs) if (r.error) throw r.error;
+  return rs.flatMap(r => r.data || []);
+};
+
 export async function render(m) {
   const R = await Promise.all([
     sb.from('orders').select('*').eq('hidden', false).in('status', ['delivered', 'cancelled']).order('delivered_at', { ascending: false, nullsFirst: false }).limit(300),
-    sb.from('customers').select('id,name'),
-    sb.from('order_items').select('id,order_id,line_no,product_name')
+    sb.from('customers').select('id,name')
   ]);
   for (const r of R) if (r.error) throw r.error;
-  const [orders, cu, items] = R.map(r => r.data || []);
+  const [orders, cu] = R.map(r => r.data || []);
+  const items = await inChunks('order_items', 'id,order_id,line_no,product_name', 'order_id', orders.map(o => o.id));
   const cName = Object.fromEntries(cu.map(c => [c.id, c.name]));
   const names = {};
-  items.sort((a, b) => a.line_no - b.line_no).forEach(i => (names[i.order_id] ||= []).push(i.product_name));
+  const names2 = () => { for (const k of Object.keys(names)) delete names[k]; items.sort((a, b) => a.line_no - b.line_no).forEach(i => (names[i.order_id] ||= []).push(i.product_name)); };
+  names2();
   const title = o => (names[o.id] || []).join(' + ') || o.description || o.order_number;
   const hay = o => `${title(o)} ${o.order_number} ${cName[o.customer_id] || ''}`.toLowerCase();
 
@@ -35,7 +48,34 @@ export async function render(m) {
   };
   m.innerHTML = `${flash ? `<div class="card" role="status">${esc(flash)}</div>` : ''}<div class="f"><input id="aq" type="search" placeholder="${t('r_search')}" value="${esc(q)}"></div><div id="al" class="f"></div>`;
   flash = '';
-  $('#aq').oninput = e => { q = e.target.value; list(); };
+  // بحث في قاعدة البيانات عن الطلبيات الأقدم من المعروضة
+  let tm = null;
+  const dbSearch = async () => {
+    const ql = q.trim();
+    if (ql.length < 2) return;
+    const have = new Set(orders.map(o => o.id)), found = new Set();
+    const safe = ql.replace(/[%,()]/g, ' ');
+    const ST = ['delivered', 'cancelled'];
+    try {
+      const cids = cu.filter(c => String(c.name || '').toLowerCase().includes(ql.toLowerCase())).map(c => c.id).slice(0, 30);
+      const [r1, r2, r3] = await Promise.all([
+        sb.from('orders').select('id').eq('hidden', false).in('status', ST).ilike('order_number', `%${safe}%`).limit(30),
+        cids.length ? sb.from('orders').select('id').eq('hidden', false).in('status', ST).in('customer_id', cids).limit(30) : { data: [] },
+        sb.from('order_items').select('order_id').ilike('product_name', `%${safe}%`).limit(60)
+      ]);
+      [...(r1.data || []), ...(r2.data || [])].forEach(x => found.add(x.id));
+      const ids3 = (r3.data || []).map(x => x.order_id);
+      if (ids3.length) (await sb.from('orders').select('id').eq('hidden', false).in('status', ST).in('id', ids3.slice(0, 60))).data?.forEach(x => found.add(x.id));
+      const need = [...found].filter(id => !have.has(id));
+      if (!need.length || q.trim() !== ql) return;
+      const add = (await sb.from('orders').select('*').in('id', need.slice(0, 60))).data || [];
+      const its = await inChunks('order_items', 'id,order_id,line_no,product_name', 'order_id', add.map(o => o.id));
+      orders.push(...add); items.push(...its);
+      names2();
+      list();
+    } catch (e) { console.warn('search', e); }
+  };
+  $('#aq').oninput = e => { q = e.target.value; list(); clearTimeout(tm); tm = setTimeout(dbSearch, 500); };
   list();
 
 
