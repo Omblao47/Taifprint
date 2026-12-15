@@ -1,6 +1,7 @@
 // رقم النسخة: ارفعه عند كل تحديث للملفات ليصل التغيير إلى الجميع
-const APP_VER = '20261215c'
-const CHIEF = window.TAIF_MODE === 'chief';;
+const APP_VER = '20261215d';
+const CHIEF = window.TAIF_MODE === 'chief';
+const navOf = role => (CHIEF ? NAV[role].filter(k => k === 'production' || k === 'stock') : NAV[role]);
 import { sb, S, t, $, esc, NAV, ic } from './core.js';
 
 function applyLang() {
@@ -101,7 +102,7 @@ async function boot() {
   S.branch = b?.name || '';
   S.history = [];
   S.homeFilter = '';
-  S.tab = NAV[p.role][0];
+  S.tab = navOf(p.role)[0];
   shell();
 }
 
@@ -123,7 +124,7 @@ function shell() {
     <div class="sec" id="sec"></div>
     <main id="main"></main>
     <nav class="nav">
-      ${NAV[p.role].map(k => `<button data-tab="${k}" class="${k === S.tab ? 'on' : ''}">${ic(k)}${t(k)}</button>`).join('')}
+      ${navOf(p.role).map(k => `<button data-tab="${k}" class="${k === S.tab ? 'on' : ''}">${ic(k)}${t(k)}</button>`).join('')}
     </nav>
   `;
   $('#bk').onclick = () => goBack();
