@@ -8,18 +8,30 @@ fr:{o_orders:'Commandes',o_share:'Partager WhatsApp',o_customers:'Clients',o_arc
 let tab = 'orders', q = '', msg = '';
 const money = n => Number(n || 0).toLocaleString('fr-FR');
 
+const inChunks = async (table, sel, col, ids, order) => {
+  const out = [];
+  for (let i = 0; i < ids.length; i += 60) {
+    let q = sb.from(table).select(sel).in(col, ids.slice(i, i + 60));
+    if (order) q = q.order(order);
+    out.push(q);
+  }
+  const rs = await Promise.all(out);
+  for (const r of rs) if (r.error) throw r.error;
+  return rs.flatMap(r => r.data || []);
+};
+
 export async function render(m) {
   await askPending();
   const role = S.profile.role, bid = S.profile.branch_id;
   const can = ['manager', 'production_manager', 'sales'].includes(role), mgr = role === 'manager', hide = role === 'production_manager';
   const R = await Promise.all([
     sb.from('orders').select('*').eq('hidden', false).order('created_at', { ascending: false }).limit(300),
-    sb.from('customers').select('id,customer_code,name,phone,address,customer_type').order('name'),
-    sb.from('order_items').select('id,order_id,line_no,product_name,quantity'),
-    sb.from('order_item_stages').select('order_item_id,status,done_quantity')
+    sb.from('customers').select('id,customer_code,name,phone,address,customer_type').order('name')
   ]);
   for (const r of R) if (r.error) throw r.error;
-  const [orders, customers, items, stgs] = R.map(r => r.data || []);
+  const [orders, customers] = R.map(r => r.data || []);
+  const items = await inChunks('order_items', 'id,order_id,line_no,product_name,quantity', 'order_id', orders.map(o => o.id));
+  const stgs = await inChunks('order_item_stages', 'order_item_id,status,done_quantity', 'order_item_id', items.map(i => i.id));
   const pctOf = oid => {
     let n = 0, sum = 0;
     for (const i of items.filter(x => x.order_id === oid)) for (const x of stgs.filter(y => y.order_item_id === i.id && y.status !== 'skipped')) { n++; if (x.status === 'completed') sum += 1; else if (Number(x.done_quantity) > 0 && Number(i.quantity) > 0) sum += Math.min(0.99, Number(x.done_quantity) / Number(i.quantity)); }
