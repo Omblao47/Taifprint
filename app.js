@@ -1,5 +1,5 @@
 // رقم النسخة: ارفعه عند كل تحديث للملفات ليصل التغيير إلى الجميع
-const APP_VER = '20261214a';
+const APP_VER = '20261215a';
 import { sb, S, t, $, esc, NAV, ic } from './core.js';
 
 function applyLang() {
