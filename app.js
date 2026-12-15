@@ -1,5 +1,6 @@
 // رقم النسخة: ارفعه عند كل تحديث للملفات ليصل التغيير إلى الجميع
-const APP_VER = '20261215b';
+const APP_VER = '20261215c'
+const CHIEF = window.TAIF_MODE === 'chief';;
 import { sb, S, t, $, esc, NAV, ic } from './core.js';
 
 function applyLang() {
@@ -59,8 +60,8 @@ function login(msg = '') {
   S.homeFilter = '';
   $('#app').innerHTML = `
     <form class="login" id="lf">
-      <h1>TAIF PRINT ERP</h1>
-      <input id="em" type="email" autocomplete="username" placeholder="${t('email')}" required>
+      <h1>${CHIEF ? (S.lang === 'ar' ? 'طيف للإنتاج' : 'TAIF PRODUCTION') : 'TAIF PRINT ERP'}</h1>
+      ${CHIEF && window.TAIF_EMAIL ? `<input id="em" type="hidden" value="${esc(window.TAIF_EMAIL)}" autocomplete="username">` : `<input id="em" type="email" autocomplete="username" placeholder="${t('email')}" required>`}
       <input id="pw" type="password" autocomplete="current-password" placeholder="${t('password')}" required>
       <div class="err" id="er" role="alert">${esc(msg)}</div>
       <button class="btn" type="submit">${t('login')}</button>
@@ -89,6 +90,10 @@ async function boot() {
   if (!p || !p.active || !NAV[p.role]) {
     await sb.auth.signOut();
     return login(t('noProfile'));
+  }
+  if (CHIEF && p.role !== 'production_manager') {
+    await sb.auth.signOut();
+    return login(S.lang === 'ar' ? 'هذا التطبيق خاص بمسؤول الإنتاج' : 'Application réservée au chef de production');
   }
   S.profile = p;
   if (!localStorage.getItem('lang')) S.lang = p.language || 'ar';
