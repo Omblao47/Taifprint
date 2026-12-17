@@ -9,3 +9,9 @@ try { const st = document.createElement('style'); st.textContent = '.wa-btn[hidd
 
 // زر بالرمز فقط، أو الرمز مع نص (بدون كلمة واتساب) عند الحاجة لتمييز خطوة
 export const waBtn = (attrs = '', label = '', minH = 56) => `<button type="button" class="wa-btn" ${attrs} aria-label="WhatsApp" title="WhatsApp" style="${WA_CSS}min-height:${minH}px;width:100%;padding:0 16px;font-size:17px">${waIcon(30)}${label ? `<span>${label}</span>` : ''}</button>`;
+
+// ===== نمط الرسائل الفاخر (إيموجي) لكل رسائل واتساب =====
+export const WLINE = '━━━━━━━━━━━━━━';
+export const waHead = (title, sub = '') => [WLINE, title, sub, WLINE].filter(Boolean).join('\n');
+export const waDate = () => new Date().toLocaleDateString('fr-FR');
+export const waFoot = (extra = '') => [WLINE, extra || `📅 ${waDate()} · TAIF PRINT`].join('\n');
