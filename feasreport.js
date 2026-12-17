@@ -1,5 +1,5 @@
 // تقرير دراسة الجدوى (صورة + نص) لإرساله عبر واتساب
-import { waBtn, waIcon } from './waicon.js';
+import { waBtn, waIcon, waHead, WLINE } from './waicon.js';
 import { sb, S, t, esc, addText } from './core.js';
 import { waLink } from './share.js';
 import { checkFeasibility } from './feasibility.js';
@@ -46,10 +46,14 @@ export function buildRows(order, items, fz, cname, extra = {}) {
 }
 
 export function buildText(order, cname, rows) {
-  const L = ['*TAIF PRINT*', `📊 ${t('rp2_head')}`, t('rp2_devis'), `${t('rp2_no')}: ${order.order_number}`];
-  if (cname) L.push(`${t('rp2_cus')}: ${cname}`);
-  if (order.due_date) L.push(`${t('rp2_due')}: ${String(order.due_date).slice(0, 10)}`);
-  rows.forEach(r => { L.push('', `• ${r.title}`); [r.spec, ...(r.extra || []), r.cut, r.stock, r.status, r.notes && `${t('rp2_notes')}: ${r.notes}`].filter(Boolean).forEach(x => L.push(`  ${x}`)); });
+  const L = [waHead('🖨️ *TAIF PRINT*', `📊 *${t('rp2_head')}*`), t('rp2_devis'), `🔖 ${t('rp2_no')}: ${order.order_number}`];
+  if (cname) L.push(`👤 ${t('rp2_cus')}: ${cname}`);
+  if (order.due_date) L.push(`📅 ${t('rp2_due')}: ${String(order.due_date).slice(0, 10)}`);
+  rows.forEach(r => {
+    L.push('', `📦 *${r.title}*`);
+    [r.spec && `📄 ${r.spec}`, ...(r.extra || []).map(x => `🔸 ${x}`), r.cut && `📐 ${r.cut}`, r.stock && `🏷️ ${r.stock}`, r.status, r.notes && `📝 ${t('rp2_notes')}: ${r.notes}`].filter(Boolean).forEach(x => L.push(`   ${x}`));
+  });
+  L.push(WLINE);
   return L.join('\n');
 }
 
@@ -139,7 +143,7 @@ export async function reportDialog(order, items, cname) {
     const cur = () => {
       const nt = box.querySelector('#rp_n').value.trim();
       const kl = S.lang; S.lang = 'fr';
-      try { return box.querySelector('#rp_t').value + (nt ? `\n${t('rp2_notes')}: ${nt}` : '') + (layout.length ? `\n${t('rp2_layout')}` : ''); } finally { S.lang = kl; }
+      try { return box.querySelector('#rp_t').value + (nt ? `\n📝 ${t('rp2_notes')}: ${nt}` : '') + (layout.length ? `\n🖼️ ${t('rp2_layout')}` : ''); } finally { S.lang = kl; }
     };
     box.querySelector('#rp_c').onclick = close;
     box.querySelector('#rp_x').onclick = () => window.open(waLink(cur()), '_blank');
