@@ -5,6 +5,8 @@ ar:{s_dash:'اللوحة',s_items:'الأصناف',s_total:'إجمالي الأ�
 fr:{s_dash:'Tableau',s_items:'Articles',s_total:'Total des feuilles',s_count:'Articles',s_low:'Stock bas',s_value:'Valeur du stock',s_buy:'Achat',s_issue:'Sortie / Retour',s_count_btn:'Inventaire',s_rem:'Chutes ♻',s_hist:'Historique',s_lowwarn:'articles sous le minimum',s_wa:'Commande d’achat WhatsApp',s_hnone:'Aucun mouvement',s_remnone:'Aucune chute en stock',s_close:'Fermer',s_k_purchase:'Achat',s_k_issue:'Sortie',s_k_return:'Retour',s_k_count_adjust:'Inventaire',s_need:'À commander',s_lowlist:'Articles à racheter',s_lastbuy:'Derniers achats',s_lastiss:'Dernières sorties',s_add:'Ajouter un papier',s_type:'Type de papier',s_gsm:'Grammage (GSM)',s_w:'Largeur (cm)',s_l:'Longueur (cm)',s_min:'Minimum (feuilles)',s_sheets:'feuilles',s_search:'Rechercher par type, grammage ou format',s_all:'Tous',s_dup:'Cet article existe déjà',s_req:'Renseignez type, grammage, largeur et longueur',s_avg:'Coût moyen',s_val:'Valeur',s_editmin:'Modifier le minimum',s_none:'Aucun article',s_noissue:'Aucune opération',s_ream:'ramettes',s_draft:'Brouillon',s_confirmed:'Confirmé',s_cancelled:'Annulé',s_cur:'DA'}});
 
 let seg = 'dash', q = '', fT = '', fG = '', fS = '';
+// حالة تبويب الشراء (لا تُحفظ: كل مرة من جديد)
+let buyAll = false, buyP = {}, buyF = {}, buyO = '';
 const nf = n => Number(n || 0).toLocaleString('fr-FR');
 const sz = i => `${Number(i.width_cm)}×${Number(i.length_cm)}`;
 
@@ -17,6 +19,8 @@ export async function render(m) {
     { data: [] },
     sb.from('paper_issues').select('id,paper_item_id,order_id,sheets,status,issue_date').order('created_at', { ascending: false }).limit(5)
   ]);
+  let films = [];
+  try { const fr = await sb.from('film_items').select('id,finish,width_cm,length_m,rolls_on_hand,min_rolls').eq('active', true).order('finish').order('width_cm'); films = fr.data || []; } catch (e) { /* بدون أفلام */ }
   for (const r of R) if (r.error) throw r.error;
   const [items, types, costs, buys, iss] = R.map(r => r.data || []);
   const byId = Object.fromEntries(items.map(i => [i.id, i]));
@@ -29,14 +33,15 @@ export async function render(m) {
   const total = items.reduce((a, i) => a + i.sheets_on_hand, 0);
   const lows = items.filter(i => i.is_low);
   const value = items.reduce((a, i) => a + i.sheets_on_hand * (cost[i.id] || 0), 0);
-  const card = (l, n, c) => `<div class="card"><small>${l}</small><div class="num" style="color:${c}">${n}</div></div>`;
+  // 3 بطاقات متساوية في صف واحد، والرقم في سطر واحد دائماً
+  const card = (l, n, c) => `<div class="card" style="padding:12px 10px;display:flex;flex-direction:column;justify-content:space-between;min-height:118px"><small style="font-size:14px;line-height:1.3">${l}</small><div class="num" style="color:${c};white-space:nowrap;font-size:clamp(20px,6.4vw,34px);margin-top:8px">${n}</div></div>`;
 
-  const dash = () => `<div class="grid">${card(t('s_total'), nf(total), 'var(--blue)')}${card(t('s_count'), items.length, 'var(--green)')}${card(t('s_low'), lows.length, 'var(--amber)')}</div>
-  ${lows.length ? `<div class="card" role="alert" style="border:2px solid #C62828;color:#C62828;box-shadow:none"><b>⚠ ${lows.length} ${t('s_lowwarn')}</b>${isM ? `${waBtn('data-wa="1"')}` : ''}</div>` : ''}
-  <button class="btn" data-open="paperadd">${S.lang === 'ar' ? 'إضافة كمية' : 'Ajouter une quantité'}</button>
-  ${isM ? `<button class="btn out" data-open="papercount">${t('s_count_btn')}</button>` : ''}
-  <button class="btn out" data-open="filmstock">🎞️ ${S.lang === 'ar' ? 'أفلام التغليف الحراري' : 'Films de pelliculage'}</button>
-  ${isM ? `<button class="btn out" data-open="othermat">📝 ${S.lang === 'ar' ? 'مواد أخرى (واتساب)' : 'Autres matières (WhatsApp)'}</button>` : ''}
+  const dash = () => `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${card(t('s_total'), nf(total), 'var(--blue)')}${card(t('s_count'), items.length, 'var(--green)')}${card(t('s_low'), lows.length, 'var(--amber)')}</div>
+  ${lows.length ? `<button type="button" class="card" ${isM ? 'data-seg="buy"' : ''} role="alert" style="width:100%;text-align:start;cursor:pointer;border:2px solid #C62828;color:#C62828;box-shadow:none;font-size:18px"><b>⚠ ${lows.length} ${t('s_lowwarn')}</b>${isM ? ` <span style="float:inline-end">🛒 ←</span>` : ''}</button>` : ''}
+  <div style="display:grid;grid-template-columns:${isM ? '1fr 1fr' : '1fr'};gap:10px">
+    <button class="btn" data-open="paperadd">➕ ${S.lang === 'ar' ? 'إضافة كمية' : 'Ajouter'}</button>
+    ${isM ? `<button class="btn out" data-open="papercount">📋 ${t('s_count_btn')}</button>` : ''}
+  </div>
   <h2>${t('s_lowlist')}</h2><div class="card">${lows.map(i => `<div class="row"><span>${esc(label(i))}</span><span class="badge late">${nf(i.sheets_on_hand)} / ${nf(i.min_sheets)}</span></div>`).join('') || `<div class="muted">—</div>`}</div>
   <h2>${t('s_lastiss')}</h2><div class="card">${iss.map(x => `<div class="row"><span>${esc(byId[x.paper_item_id] ? label(byId[x.paper_item_id]) : '')}<br><small style="color:var(--mute)">${esc(oName[x.order_id] || '')} · ${esc(x.issue_date)}</small></span><span><b>${nf(x.sheets)}</b> <span class="badge">${t('s_' + x.status)}</span></span></div>`).join('') || `<div class="muted">${t('s_noissue')}</div>`}</div>`;
 
@@ -77,6 +82,63 @@ export async function render(m) {
     const txt = [waHead(`🛒 *${S.lang === 'ar' ? 'طلب شراء ورق' : 'Commande de papier'}*`), lines.join('\n'), waFoot()].join('\n');
     window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
   };
+  // ===== تبويب الشراء: تعيّن الأصناف، تكتب الكمية، ثم رسالة واتساب =====
+  const isRem = i => /\((فائض|reste)\)/i.test(`${i.name_ar} ${i.name_fr || ''}`);
+  const fLab = f => `${f.finish === 'gloss' ? (S.lang === 'ar' ? 'لامع' : 'Brillant') : (S.lang === 'ar' ? 'مطفي' : 'Mat')} · ${Number(f.width_cm)} cm × ${Number(f.length_m)} m`;
+  const fLow = f => f.min_rolls > 0 && f.rolls_on_hand <= f.min_rolls;
+  const BT = S.lang === 'ar'
+    ? { paper: '📄 الورق', film: '🎞️ أفلام التغليف', other: '🧰 مواد أخرى', all: 'عرض كل الأصناف', low: 'المنخفضة فقط', ream: 'عدد الرزم', roll: 'عدد الرولوات', rams: 'رزمة', rolls: 'رولو', oph: 'اكتب كل مادة في سطر، مثل: حبر أسود 2 علبة', none: 'لا توجد أصناف منخفضة', empty: 'عيّن صنفاً واحداً على الأقل أو اكتب مادة', noq: 'اكتب الكمية لكل صنف معيَّن', head: 'طلب شراء', hint: 'اضغط على الصنف لتعيينه، ثم اكتب الكمية', sel: 'معيَّن' }
+    : { paper: '📄 Papier', film: '🎞️ Films de pelliculage', other: '🧰 Autres matières', all: 'Afficher tous les articles', low: 'Stock bas seulement', ream: 'Nombre de rames', roll: 'Nombre de rouleaux', rams: 'rames', rolls: 'rouleaux', oph: 'Une matière par ligne, ex. : encre noire 2 boîtes', none: 'Aucun article en stock bas', empty: 'Choisissez au moins un article ou écrivez une matière', noq: 'Indiquez la quantité pour chaque article choisi', head: 'Commande d’achat', hint: 'Touchez un article pour le choisir, puis écrivez la quantité', sel: 'choisi' };
+  const buyCard = (kind, id, title, sub, low, val) => {
+    const on = val !== undefined;
+    return `<div class="card" style="padding:12px;border:2px solid ${on ? '#12A150' : (low ? '#F0B4B4' : 'var(--line)')};background:${on ? '#E9F8EF' : '#fff'};box-shadow:none">
+      <button type="button" data-bt="${kind}:${id}" style="all:unset;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;cursor:pointer">
+        <span style="min-width:0"><b style="font-size:17px">${on ? '✔ ' : ''}${esc(title)}</b><br><small style="color:${low ? '#C62828' : 'var(--mute)'}">${sub}</small></span>
+        <span style="font-size:26px;flex:none">${on ? '☑' : '☐'}</span>
+      </button>
+      ${on ? `<input type="number" inputmode="numeric" min="1" data-bq="${kind}:${id}" value="${esc(val)}" placeholder="${kind === 'p' ? BT.ream : BT.roll}" style="margin-top:10px;min-height:52px;width:100%;font-size:20px">` : ''}
+    </div>`;
+  };
+  const buyView = () => {
+    const ps = items.filter(i => !isRem(i)).filter(i => buyAll || i.is_low || i.sheets_on_hand < 0 || buyP[i.id] !== undefined)
+      .sort((a, b) => (b.is_low || b.sheets_on_hand < 0) - (a.is_low || a.sheets_on_hand < 0) || nm(a).localeCompare(nm(b)) || a.gsm - b.gsm);
+    const fs = films.filter(f => buyAll || fLow(f) || buyF[f.id] !== undefined);
+    return `<div class="muted" style="font-size:16px">${BT.hint}</div>
+      <button class="btn out" data-ball="1" style="min-height:48px">${buyAll ? BT.low : BT.all}</button>
+      <h2>${BT.paper}</h2>
+      ${ps.map(i => buyCard('p', i.id, label(i), `${nf(i.sheets_on_hand)} ${t('s_sheets')} · min ${nf(i.min_sheets)}`, i.is_low || i.sheets_on_hand < 0, buyP[i.id])).join('') || `<div class="muted">${BT.none}</div>`}
+      <h2>${BT.film}</h2>
+      ${fs.map(f => buyCard('f', f.id, fLab(f), `${f.rolls_on_hand} ${BT.rolls} · min ${f.min_rolls}`, fLow(f), buyF[f.id])).join('') || `<div class="muted">${BT.none}</div>`}
+      <h2>${BT.other}</h2>
+      <textarea id="bo" rows="4" placeholder="${BT.oph}" style="width:100%;font-size:17px;padding:12px;border-radius:14px;border:1px solid var(--line)">${esc(buyO)}</textarea>
+      <div class="err" id="be" role="alert"></div>
+      ${waBtn('id="bw"')}`;
+  };
+  const buySend = () => {
+    const pk = Object.keys(buyP), fk = Object.keys(buyF), ol = buyO.split('\n').map(x => x.trim()).filter(Boolean);
+    if (!pk.length && !fk.length && !ol.length) return ($('#be').textContent = BT.empty);
+    if ([...pk.map(k => buyP[k]), ...fk.map(k => buyF[k])].some(v => !(Number(v) > 0))) return ($('#be').textContent = BT.noq);
+    const parts = [];
+    if (pk.length) parts.push(`*${BT.paper}*\n` + pk.map(k => `   🔹 ${label(byId[k])} — ➕ *${nf(buyP[k])}* ${BT.rams}`).join('\n'));
+    if (fk.length) { const fb = Object.fromEntries(films.map(f => [f.id, f])); parts.push(`*${BT.film}*\n` + fk.map(k => `   ${fb[k].finish === 'matte' ? '🌫️' : '✨'} ${fLab(fb[k])} — ➕ *${buyF[k]}* ${BT.rolls}`).join('\n')); }
+    if (ol.length) parts.push(`*${BT.other}*\n` + ol.map(x => `   🔹 ${x}`).join('\n'));
+    const txt = [waHead(`🛒 *${BT.head}*`), parts.join('\n\n'), waFoot()].join('\n');
+    window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+  };
+  const bindBuy = () => {
+    const box = $('#sb');
+    box.querySelectorAll('[data-bt]').forEach(b => (b.onclick = () => {
+      const [k, id] = b.dataset.bt.split(':'), st = k === 'p' ? buyP : buyF;
+      if (st[id] !== undefined) delete st[id]; else st[id] = '';
+      box.innerHTML = buyView(); bindBuy();
+      if (st[id] !== undefined) { const inp = box.querySelector(`[data-bq="${k}:${id}"]`); if (inp) inp.focus(); }
+    }));
+    box.querySelectorAll('[data-bq]').forEach(i => (i.oninput = () => { const [k, id] = i.dataset.bq.split(':'); (k === 'p' ? buyP : buyF)[id] = i.value; }));
+    box.querySelector('[data-ball]').onclick = () => { buyAll = !buyAll; box.innerHTML = buyView(); bindBuy(); };
+    box.querySelector('#bo').oninput = e => { buyO = e.target.value; };
+    box.querySelector('#bw').onclick = buySend;
+  };
+
   const KL = { purchase: 's_k_purchase', issue: 's_k_issue', return: 's_k_return', count_adjust: 's_k_count_adjust' };
   async function showHist(id) {
     const it = byId[id];
@@ -95,8 +157,12 @@ export async function render(m) {
   }
 
   const draw = () => {
-    const sg = (k, l) => `<button class="btn ${seg === k ? '' : 'out'}" data-seg="${k}">${l}</button>`;
-    m.innerHTML = `<div class="grid" style="grid-template-columns:repeat(3,1fr)">${sg('dash', t('s_dash'))}${sg('items', t('s_items'))}${sg('rem', t('s_rem'))}</div><div id="sb" class="f">${seg === 'dash' ? dash() : seg === 'rem' ? remView() : itemsView()}</div>`;
+    if (seg === 'buy' && !isM) seg = 'dash';
+    const tabs = [['dash', t('s_dash')], ['items', t('s_items')], ['film', S.lang === 'ar' ? 'الأفلام' : 'Films'], ['rem', t('s_rem')], ...(isM ? [['buy', S.lang === 'ar' ? '🛒 شراء' : '🛒 Achat']] : [])];
+    const sg = (k, l) => `<button class="btn ${seg === k ? '' : 'out'}" data-seg="${k}" style="min-height:52px;padding:0 4px;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l}</button>`;
+    m.innerHTML = `<div style="display:grid;grid-template-columns:repeat(${tabs.length},minmax(0,1fr));gap:6px">${tabs.map(x => sg(x[0], x[1])).join('')}</div><div id="sb" class="f">${seg === 'dash' ? dash() : seg === 'rem' ? remView() : seg === 'buy' ? buyView() : seg === 'film' ? '' : itemsView()}</div>`;
+    if (seg === 'buy') bindBuy();
+    if (seg === 'film') import(`./filmstock.js?v=${Date.now()}`).then(fm => fm.render($('#sb'), () => { seg = 'dash'; draw(); })).catch(e => { $('#sb').innerHTML = `<div class="err">${esc(e.message || e)}</div>`; });
     m.querySelectorAll('[data-wa]').forEach(b => (b.onclick = waOrder));
     m.querySelectorAll('[data-hist]').forEach(b => (b.onclick = () => showHist(b.dataset.hist)));
     m.querySelectorAll('[data-seg]').forEach(b => (b.onclick = () => { seg = b.dataset.seg; draw(); }));
