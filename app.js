@@ -1,7 +1,8 @@
 // رقم النسخة: ارفعه عند كل تحديث للملفات ليصل التغيير إلى الجميع
-const APP_VER = '20261215d';
+const APP_VER = '20261217a';
 const CHIEF = window.TAIF_MODE === 'chief';
-const navOf = role => (CHIEF ? NAV[role].filter(k => k === 'production' || k === 'stock') : NAV[role]);
+// مسؤول الإنتاج: الرئيسية + الإنتاج + المخزون (بدون الطلبات)
+const navOf = role => (role === 'production_manager' ? ['home', 'production', 'stock'] : NAV[role]);
 import { sb, S, t, $, esc, NAV, ic } from './core.js';
 
 function applyLang() {
@@ -151,7 +152,8 @@ async function tab() {
     }
   }, 12000);
   try {
-    const mod = await import(`./${S.tab}.js?v=${APP_VER}`);
+    const file = S.tab === 'home' && S.profile?.role === 'production_manager' ? 'chiefhome' : S.tab;
+    const mod = await import(`./${file}.js?v=${APP_VER}`);
     await mod.render(m);
   } catch (e) {
     console.error(e);
