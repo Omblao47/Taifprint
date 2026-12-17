@@ -3,11 +3,11 @@ import { waBtn, waIcon } from './waicon.js';
 addText({
 ar:{sh_new:'📋 طلبية جديدة',sh_ready:'✅ الطلبية جاهزة للتسليم',sh_no:'رقم الطلبية',sh_cus:'الزبون',sh_qty:'الكمية',sh_due:'التسليم',sh_open:'إرسال عبر واتساب',sh_close:'إغلاق',sh_title:'مشاركة الطلبية',sh_btn:'مشاركة واتساب',sh_load:'جارٍ التحميل…',sh_att:'📎 إرفاق صورة من الهاتف',sh_img:'إرسال الصورة مع التفاصيل',sh_dl:'تعذّر مشاركة الصورة تلقائياً، افتح واتساب وأرفقها بنفسك.',
   sh_pick:'اختر ما يظهر في الرسالة:',sh_prev:'معاينة الرسالة',
-  sh_c_cus:'اسم الزبون',sh_c_prod:'المنتج والكمية',sh_c_paper:'نوع الورق والوزن',sh_c_fmt:'الفورما',sh_c_pt:'نوع الطباعة',sh_c_fin:'البيليكولاج والتشطيب',sh_c_stq:'الكميات في كل مرحلة',sh_c_p1:'«طلبيتكم جاهزة، تفضلوا للاستلام»',sh_c_p2:'«يرجى تأكيد التصميم»',
+  sh_c_cus:'اسم الزبون',sh_c_prod:'المنتج والكمية',sh_c_paper:'نوع الورق والوزن',sh_c_fmt:'الفورما',sh_c_pt:'نوع الطباعة',sh_c_fin:'البيليكولاج والتشطيب',sh_c_stq:'الكميات في كل مرحلة',sh_c_tir:'التيراج والأوراق المستهلكة',sh_tir:'التيراج',sh_fe:'ورقة',sh_ga:'هدر',sh_cons:'ورقة مستهلكة',sh_ppf:'قطعة في الورقة',sh_pcs:'قطعة',sh_c_p1:'«طلبيتكم جاهزة، تفضلوا للاستلام»',sh_c_p2:'«يرجى تأكيد التصميم»',
   sh_paper:'الورق',sh_fmt:'الفورما',sh_sheet:'الورقة',sh_pt:'الطباعة',sh_fin:'التشطيب',sh_p1:'طلبيتكم جاهزة، تفضلوا للاستلام.',sh_p2:'يرجى تأكيد التصميم.'},
 fr:{sh_new:'📋 Nouvelle commande',sh_ready:'✅ Commande prête pour livraison',sh_no:'N° commande',sh_cus:'Client',sh_qty:'Quantité',sh_due:'Livraison',sh_open:'Envoyer via WhatsApp',sh_close:'Fermer',sh_title:'Partager la commande',sh_btn:'Partager WhatsApp',sh_load:'Chargement…',sh_att:'📎 Joindre une image',sh_img:'Envoyer l’image + détails',sh_dl:'Partage impossible, ouvrez WhatsApp et joignez l’image.',
   sh_pick:'Choisissez ce qui apparaît dans le message :',sh_prev:'Aperçu du message',
-  sh_c_cus:'Nom du client',sh_c_prod:'Produit et quantité',sh_c_paper:'Papier et grammage',sh_c_fmt:'Format',sh_c_pt:'Type d’impression',sh_c_fin:'Pelliculage et finition',sh_c_stq:'Quantités par étape',sh_c_p1:'« Votre commande est prête »',sh_c_p2:'« Merci de confirmer le design »',
+  sh_c_cus:'Nom du client',sh_c_prod:'Produit et quantité',sh_c_paper:'Papier et grammage',sh_c_fmt:'Format',sh_c_pt:'Type d’impression',sh_c_fin:'Pelliculage et finition',sh_c_stq:'Quantités par étape',sh_c_tir:'Tirage et feuilles consommées',sh_tir:'Tirage',sh_fe:'feuilles',sh_ga:'gâche',sh_cons:'feuilles consommées',sh_ppf:'pièces/feuille',sh_pcs:'pièces',sh_c_p1:'« Votre commande est prête »',sh_c_p2:'« Merci de confirmer le design »',
   sh_paper:'Papier',sh_fmt:'Format',sh_sheet:'Feuille',sh_pt:'Impression',sh_fin:'Finition',sh_p1:'Votre commande est prête, vous pouvez la récupérer.',sh_p2:'Merci de confirmer le design.'}});
 
 export function waLink(text) { return 'https://wa.me/?text=' + encodeURIComponent(text); }
@@ -28,19 +28,23 @@ export function shareDialog(orderId, kind) {
     try {
       const [o, it] = await Promise.all([
         sb.from('orders').select('id,order_number,customer_id,due_date').eq('id', orderId).single(),
-        sb.from('order_items').select('id,line_no,product_name,quantity,size,paper,grammage,print_type_id,colors,sheet_w_cm,sheet_l_cm').eq('order_id', orderId).order('line_no')
+        sb.from('order_items').select('id,line_no,product_name,quantity,size,paper,grammage,print_type_id,colors,sheet_w_cm,sheet_l_cm,pieces_per_sheet,sheets_count').eq('order_id', orderId).order('line_no')
       ]);
       if (o.error) throw o.error;
       if (it.error) throw it.error;
       const items = it.data || [];
       const ids = items.map(i => i.id);
-      const [cu, ptR, fiR, foR, stR] = await Promise.all([
+      const [cu, ptR, fiR, foR, stR, mvR] = await Promise.all([
         o.data.customer_id ? sb.from('customers').select('name').eq('id', o.data.customer_id).maybeSingle() : { data: null },
         sb.from('print_types').select('id,name_ar,name_fr'),
         ids.length ? sb.from('order_item_finishing').select('order_item_id,finishing_option_id').in('order_item_id', ids) : { data: [] },
         sb.from('finishing_options').select('id,name_ar,name_fr,option_group'),
-        ids.length ? sb.from('order_item_stages').select('order_item_id,sort_order,poste,status,done_quantity,production_stages(code,name_ar,name_fr,is_office)').in('order_item_id', ids) : { data: [] }
+        ids.length ? sb.from('order_item_stages').select('order_item_id,sort_order,poste,status,done_quantity,production_stages(code,name_ar,name_fr,is_office)').in('order_item_id', ids) : { data: [] },
+        sb.from('paper_movements').select('kind,sheets').eq('order_id', orderId)
       ]);
+      // الأوراق المستهلكة فعلاً من المخزون لهذه الطلبية (خصم − مرتجع)
+      const mv = mvR.data || [];
+      const consumed = mv.filter(x => Number(x.sheets) < 0).reduce((a, x) => a - Number(x.sheets), 0) - mv.filter(x => x.kind === 'return').reduce((a, x) => a + Number(x.sheets), 0);
       const cname = cu.data?.name || '';
       const pt = Object.fromEntries((ptR.data || []).map(x => [x.id, L(x)]));
       const fo = Object.fromEntries((foR.data || []).map(x => [x.id, x]));
@@ -58,7 +62,7 @@ export function shareDialog(orderId, kind) {
       // الخيارات (كلها مفعّلة ما عدا الجملتين الجاهزتين)
       const CH = [
         ['cus', true, !!cname], ['prod', true, true], ['paper', true, true], ['fmt', true, true],
-        ['pt', true, true], ['fin', true, true], ['stq', true, true],
+        ['pt', true, true], ['fin', true, true], ['stq', true, true], ['tir', true, items.some(i => Number(i.pieces_per_sheet) > 0 || Number(i.sheets_count) > 0)],
         ['p1', false, true], ['p2', false, true]
       ].filter(c => c[2]);
       const on = Object.fromEntries(CH.map(c => [c[0], c[1]]));
@@ -75,6 +79,15 @@ export function shareDialog(orderId, kind) {
           }
           if (on.pt) { const p = [pt[i.print_type_id], ...(imp[i.id] || []), i.colors].filter(Boolean).join(' · '); if (p) sub.push(`${t('sh_pt')}: ${p}`); }
           if (on.fin && fin[i.id]?.length) sub.push(`${t('sh_fin')}: ${fin[i.id].join(' · ')}`);
+          if (on.tir) {
+            const pps = Number(i.pieces_per_sheet) || 0;
+            const sh = Number(i.sheets_count) || (pps ? Math.ceil(Number(i.quantity || 0) / pps) : 0);
+            if (sh) {
+              const ga = items.length === 1 && consumed > sh ? consumed - sh : 0;
+              sub.push(`${t('sh_tir')}: ${nf(sh)} ${t('sh_fe')}${ga ? ` (+ ${t('sh_ga')} ${nf(ga)}) = ${nf(sh + ga)} ${t('sh_cons')}` : ''}`);
+              if (pps) sub.push(`${pps} ${t('sh_ppf')} → ${nf(sh * pps)} ${t('sh_pcs')}`);
+            }
+          }
           if (on.stq && stq[i.id]?.length) stq[i.id].forEach(x => sub.push(x));
           const head = on.prod ? `• ${i.product_name} — ${t('sh_qty')}: ${nf(i.quantity)}` : (sub.length ? `• ${i.product_name}` : '');
           if (head) lines.push(head);
