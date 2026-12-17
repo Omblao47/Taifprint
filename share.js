@@ -1,14 +1,14 @@
 import { sb, S, t, esc, addText } from './core.js';
-import { waBtn, waIcon } from './waicon.js';
+import { waBtn, waIcon, waHead, WLINE } from './waicon.js';
 addText({
 ar:{sh_new:'📋 طلبية جديدة',sh_ready:'✅ الطلبية جاهزة للتسليم',sh_no:'رقم الطلبية',sh_cus:'الزبون',sh_qty:'الكمية',sh_due:'التسليم',sh_open:'إرسال عبر واتساب',sh_close:'إغلاق',sh_title:'مشاركة الطلبية',sh_btn:'مشاركة واتساب',sh_load:'جارٍ التحميل…',sh_att:'📎 إرفاق صورة من الهاتف',sh_img:'إرسال الصورة مع التفاصيل',sh_dl:'تعذّر مشاركة الصورة تلقائياً، افتح واتساب وأرفقها بنفسك.',
   sh_pick:'اختر ما يظهر في الرسالة:',sh_prev:'معاينة الرسالة',
   sh_c_cus:'اسم الزبون',sh_c_prod:'المنتج والكمية',sh_c_paper:'نوع الورق والوزن',sh_c_fmt:'الفورما',sh_c_pt:'نوع الطباعة',sh_c_fin:'البيليكولاج والتشطيب',sh_c_stq:'الكميات في كل مرحلة',sh_c_tir:'التيراج والأوراق المستهلكة',sh_tir:'التيراج',sh_fe:'ورقة',sh_ga:'هدر',sh_cons:'ورقة مستهلكة',sh_ppf:'قطعة في الورقة',sh_pcs:'قطعة',sh_c_p1:'«طلبيتكم جاهزة، تفضلوا للاستلام»',sh_c_p2:'«يرجى تأكيد التصميم»',
-  sh_paper:'الورق',sh_fmt:'الفورما',sh_sheet:'الورقة',sh_pt:'الطباعة',sh_fin:'التشطيب',sh_p1:'طلبيتكم جاهزة، تفضلوا للاستلام.',sh_p2:'يرجى تأكيد التصميم.'},
+  sh_paper:'الورق',sh_fmt:'الفورما',sh_sheet:'الورقة',sh_pt:'الطباعة',sh_fin:'التشطيب',sh_p1:'طلبيتكم جاهزة، تفضلوا للاستلام.',sh_p2:'يرجى تأكيد التصميم.',sh_thx:'شكراً لثقتكم'},
 fr:{sh_new:'📋 Nouvelle commande',sh_ready:'✅ Commande prête pour livraison',sh_no:'N° commande',sh_cus:'Client',sh_qty:'Quantité',sh_due:'Livraison',sh_open:'Envoyer via WhatsApp',sh_close:'Fermer',sh_title:'Partager la commande',sh_btn:'Partager WhatsApp',sh_load:'Chargement…',sh_att:'📎 Joindre une image',sh_img:'Envoyer l’image + détails',sh_dl:'Partage impossible, ouvrez WhatsApp et joignez l’image.',
   sh_pick:'Choisissez ce qui apparaît dans le message :',sh_prev:'Aperçu du message',
   sh_c_cus:'Nom du client',sh_c_prod:'Produit et quantité',sh_c_paper:'Papier et grammage',sh_c_fmt:'Format',sh_c_pt:'Type d’impression',sh_c_fin:'Pelliculage et finition',sh_c_stq:'Quantités par étape',sh_c_tir:'Tirage et feuilles consommées',sh_tir:'Tirage',sh_fe:'feuilles',sh_ga:'gâche',sh_cons:'feuilles consommées',sh_ppf:'pièces/feuille',sh_pcs:'pièces',sh_c_p1:'« Votre commande est prête »',sh_c_p2:'« Merci de confirmer le design »',
-  sh_paper:'Papier',sh_fmt:'Format',sh_sheet:'Feuille',sh_pt:'Impression',sh_fin:'Finition',sh_p1:'Votre commande est prête, vous pouvez la récupérer.',sh_p2:'Merci de confirmer le design.'}});
+  sh_paper:'Papier',sh_fmt:'Format',sh_sheet:'Feuille',sh_pt:'Impression',sh_fin:'Finition',sh_p1:'Votre commande est prête, vous pouvez la récupérer.',sh_p2:'Merci de confirmer le design.',sh_thx:'Merci pour votre confiance'}});
 
 export function waLink(text) { return 'https://wa.me/?text=' + encodeURIComponent(text); }
 
@@ -68,34 +68,36 @@ export function shareDialog(orderId, kind) {
       const on = Object.fromEntries(CH.map(c => [c[0], c[1]]));
 
       const build = () => {
-        const lines = ['*TAIF PRINT*', t(kind === 'ready' ? 'sh_ready' : 'sh_new'), `${t('sh_no')}: ${o.data.order_number}`];
-        if (on.cus && cname) lines.push(`${t('sh_cus')}: ${cname}`);
+        const lines = [waHead('🖨️ *TAIF PRINT*', `*${t(kind === 'ready' ? 'sh_ready' : 'sh_new')}*`), `🔖 ${t('sh_no')}: ${o.data.order_number}`];
+        if (on.cus && cname) lines.push(`👤 ${t('sh_cus')}: ${cname}`);
         items.forEach(i => {
           const sub = [];
-          if (on.paper && (i.paper || i.grammage)) sub.push(`${t('sh_paper')}: ${[i.paper, i.grammage && i.grammage + ' g'].filter(Boolean).join(' · ')}`);
+          if (on.paper && (i.paper || i.grammage)) sub.push(`📄 ${t('sh_paper')}: ${[i.paper, i.grammage && i.grammage + ' g'].filter(Boolean).join(' · ')}`);
           if (on.fmt) {
             const f = [i.size && `${t('sh_fmt')}: ${i.size}`, i.sheet_w_cm && i.sheet_l_cm && `${t('sh_sheet')}: ${Number(i.sheet_w_cm)}×${Number(i.sheet_l_cm)}`].filter(Boolean).join(' · ');
-            if (f) sub.push(f);
+            if (f) sub.push(`📐 ${f}`);
           }
-          if (on.pt) { const p = [pt[i.print_type_id], ...(imp[i.id] || []), i.colors].filter(Boolean).join(' · '); if (p) sub.push(`${t('sh_pt')}: ${p}`); }
-          if (on.fin && fin[i.id]?.length) sub.push(`${t('sh_fin')}: ${fin[i.id].join(' · ')}`);
+          if (on.pt) { const p = [pt[i.print_type_id], ...(imp[i.id] || []), i.colors].filter(Boolean).join(' · '); if (p) sub.push(`🎨 ${t('sh_pt')}: ${p}`); }
+          if (on.fin && fin[i.id]?.length) sub.push(`✨ ${t('sh_fin')}: ${fin[i.id].join(' · ')}`);
           if (on.tir) {
             const pps = Number(i.pieces_per_sheet) || 0;
             const sh = Number(i.sheets_count) || (pps ? Math.ceil(Number(i.quantity || 0) / pps) : 0);
             if (sh) {
               const ga = items.length === 1 && consumed > sh ? consumed - sh : 0;
-              sub.push(`${t('sh_tir')}: ${nf(sh)} ${t('sh_fe')}${ga ? ` (+ ${t('sh_ga')} ${nf(ga)}) = ${nf(sh + ga)} ${t('sh_cons')}` : ''}`);
-              if (pps) sub.push(`${pps} ${t('sh_ppf')} → ${nf(sh * pps)} ${t('sh_pcs')}`);
+              sub.push(`📊 ${t('sh_tir')}: ${nf(sh)} ${t('sh_fe')}${ga ? ` (+ ${t('sh_ga')} ${nf(ga)}) = ${nf(sh + ga)} ${t('sh_cons')}` : ''}`);
+              if (pps) sub.push(`🔢 ${pps} ${t('sh_ppf')} → ${nf(sh * pps)} ${t('sh_pcs')}`);
             }
           }
-          if (on.stq && stq[i.id]?.length) stq[i.id].forEach(x => sub.push(x));
-          const head = on.prod ? `• ${i.product_name} — ${t('sh_qty')}: ${nf(i.quantity)}` : (sub.length ? `• ${i.product_name}` : '');
+          if (on.stq && stq[i.id]?.length) stq[i.id].forEach(x => sub.push(`⚙️ ${x}`));
+          const head = on.prod ? `📦 *${i.product_name}* — ${t('sh_qty')}: ${nf(i.quantity)}` : (sub.length ? `📦 *${i.product_name}*` : '');
           if (head) lines.push(head);
           sub.forEach(x => lines.push(`   ${x}`));
         });
-        if (o.data.due_date && kind !== 'ready') lines.push(`${t('sh_due')}: ${String(o.data.due_date).slice(0, 10)}`);
-        if (on.p1) lines.push('', t('sh_p1'));
-        if (on.p2) lines.push(on.p1 ? t('sh_p2') : '\n' + t('sh_p2'));
+        if (o.data.due_date && kind !== 'ready') lines.push(`📅 ${t('sh_due')}: ${String(o.data.due_date).slice(0, 10)}`);
+        if (on.p1 || on.p2) lines.push('');
+        if (on.p1) lines.push(`🎉 ${t('sh_p1')}`);
+        if (on.p2) lines.push(`🙏 ${t('sh_p2')}`);
+        if (kind === 'ready') lines.push(WLINE, `🤝 ${t('sh_thx')}`);
         return lines.join('\n');
       };
 
