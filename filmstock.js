@@ -1,5 +1,5 @@
 // مخزون أفلام التغليف الحراري (لامع / مطفي) بالرولو
-import { waBtn, waIcon } from './waicon.js';
+import { waBtn, waIcon, waHead, waFoot } from './waicon.js';
 import { sb, S, t, $, esc, addText } from './core.js';
 addText({
 ar:{f_title:'أفلام التغليف الحراري',f_gloss:'لامع',f_matte:'مطفي',f_roll:'رولو',f_rolls:'رولو',f_width:'العرض (سم)',f_len:'طول الرولو (متر)',f_init:'عدد الرولوات الحالي',f_min:'الحد الأدنى (رولو)',f_add:'إضافة مقاس رولو',f_save:'حفظ',f_buy:'+ شراء',f_use:'− استهلاك',f_qty:'عدد الرولوات',f_note:'ملاحظة (اختياري)',f_ok:'تأكيد',f_cancel:'إلغاء',f_back:'رجوع',f_none:'لا توجد أقلام بعد، أضف أول مقاس',f_req:'أدخل العرض والطول',f_bad:'أدخل عدداً صحيحاً أكبر من صفر',f_short:'الرصيد لا يكفي',f_low:'تحت الحد الأدنى',f_wa:'طلب شراء عبر واتساب',f_hist:'السجل',f_hnone:'لا توجد حركات',f_close:'إغلاق',f_editmin:'الحد الأدنى',f_dup:'هذا المقاس موجود مسبقاً',f_k_purchase:'شراء',f_k_use:'استهلاك',f_k_adjust:'تصحيح',f_orderh:'طلب شراء أفلام تغليف'},
@@ -31,8 +31,8 @@ export async function render(m, back) {
   const dlg = html => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:70;padding:16px'; d.innerHTML = `<div class="card f" style="width:100%;max-width:440px;max-height:85vh;overflow:auto">${html}</div>`; document.body.appendChild(d); return d; };
 
   if ($('#fw')) $('#fw').onclick = () => {
-    const lines = lows.map(i => `• ${lab(i)} — ${i.rolls_on_hand} / ${i.min_rolls}`);
-    window.open('https://wa.me/?text=' + encodeURIComponent(`${t('f_orderh')}\n${lines.join('\n')}`), '_blank');
+    const lines = lows.map(i => `${i.finish === 'matte' ? '🌫️' : '✨'} *${lab(i)}*\n   📉 ${i.rolls_on_hand} / min ${i.min_rolls} ${t('f_rolls')}\n   ➕ ${Math.max(1, i.min_rolls * 2 - i.rolls_on_hand)} ${t('f_rolls')}`);
+    window.open('https://wa.me/?text=' + encodeURIComponent([waHead(`🎞️ *${t('f_orderh')}*`), lines.join('\n'), waFoot()].join('\n')), '_blank');
   };
 
   if ($('#fa')) $('#fa').onclick = () => {
