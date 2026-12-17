@@ -1,5 +1,5 @@
 // إبلاغ عن عطل ماكينة (كتابة أو تسجيل صوتي) ثم الإرسال عبر واتساب
-import { waBtn, waIcon } from './waicon.js';
+import { waBtn, waIcon, waHead, WLINE } from './waicon.js';
 import { sb, S, t, esc, addText } from './core.js';
 import { waLink } from './share.js';
 addText({
@@ -71,7 +71,7 @@ export async function faultDialog() {
     const note = q('#f_n').value.trim();
     if (!mcId) return err(t('f_pick'));
     const m = mc.find(x => x.id === mcId);
-    const text = [`${urgent ? '🚨 ' : ''}${t('f_head')}`, `${t('f_mc')}: ${m ? m.name : ''}`, note && note, `${t('f_by')}: ${S.profile.full_name || ''}`, `${t('f_time')}: ${new Date().toLocaleString('fr-FR')}`].filter(Boolean).join('\n');
+    const text = [waHead(urgent ? `🚨 *URGENT — ${t('f_head').replace('🔧 ', '')}*` : `*${t('f_head')}*`), `⚙️ ${t('f_mc')}: *${m ? m.name : ''}*`, note && `📝 ${note}`, `👷 ${t('f_by')}: ${S.profile.full_name || ''}`, `🕒 ${t('f_time')}: ${new Date().toLocaleString('fr-FR')}`, WLINE].filter(Boolean).join('\n');
     err('');
     window.open(waLink(text), '_blank');
   };
