@@ -34,10 +34,9 @@ export async function render(m) {
   const lows = items.filter(i => i.is_low);
   const value = items.reduce((a, i) => a + i.sheets_on_hand * (cost[i.id] || 0), 0);
   // 3 بطاقات متساوية في صف واحد، والرقم في سطر واحد دائماً
-  const card = (l, n, c) => `<div class="card" style="padding:12px 10px;display:flex;flex-direction:column;justify-content:space-between;min-height:118px"><small style="font-size:14px;line-height:1.3">${l}</small><div class="num" style="color:${c};white-space:nowrap;font-size:clamp(20px,6.4vw,34px);margin-top:8px">${n}</div></div>`;
+  const card = (l, n, c, extra = '') => `<div class="card" ${extra} style="padding:12px 10px;display:flex;flex-direction:column;justify-content:space-between;min-height:118px;${extra ? 'cursor:pointer;border:2px solid #C62828;background:#FDECEA;' : ''}"><small style="font-size:14px;line-height:1.3">${l}</small><div class="num" style="color:${c};white-space:nowrap;font-size:clamp(20px,6.4vw,34px);margin-top:8px">${n}</div></div>`;
 
-  const dash = () => `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${card(t('s_total'), nf(total), 'var(--blue)')}${card(t('s_count'), items.length, 'var(--green)')}${card(t('s_low'), lows.length, 'var(--amber)')}</div>
-  ${lows.length ? `<button type="button" class="card" ${isM ? 'data-seg="buy"' : ''} role="alert" style="width:100%;text-align:start;cursor:pointer;border:2px solid #C62828;color:#C62828;box-shadow:none;font-size:18px"><b>⚠ ${lows.length} ${t('s_lowwarn')}</b>${isM ? ` <span style="float:inline-end">🛒 ←</span>` : ''}</button>` : ''}
+  const dash = () => `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${card(t('s_total'), nf(total), 'var(--blue)')}${card(t('s_count'), items.length, 'var(--green)')}${lows.length ? card(`${t('s_low')}${isM ? ' 🛒' : ''}`, lows.length, '#C62828', isM ? 'data-seg="buy" role="button"' : 'role="alert"') : card(t('s_low'), 0, 'var(--amber)')}</div>
   <div style="display:grid;grid-template-columns:${isM ? '1fr 1fr' : '1fr'};gap:10px">
     <button class="btn" data-open="paperadd">➕ ${S.lang === 'ar' ? 'إضافة كمية' : 'Ajouter'}</button>
     ${isM ? `<button class="btn out" data-open="papercount">📋 ${t('s_count_btn')}</button>` : ''}
@@ -50,6 +49,10 @@ export async function render(m) {
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn out" data-min="${i.id}" style="min-height:40px">${t('s_editmin')}</button><button class="btn out" data-hist="${i.id}" style="min-height:40px">📜 ${t('s_hist')}</button></div></div>`;
   const navBtn = (attr, val, title, sub) => `<button class="btn out" ${attr}="${esc(val)}" style="min-height:64px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px"><b>${esc(title)}</b><span class="badge">${sub}</span></button>`;
   const sum = arr => arr.reduce((a, i) => a + i.sheets_on_hand, 0);
+  // الفائض يظهر داخل الأصناف: النوع ← الوزن ← المقاسات ← فائض هذا النوع والوزن
+  const isR = i => /\((فائض|reste)\)/i.test(`${i.name_ar} ${i.name_fr || ''}`);
+  const baseNm = i => String(i.name_ar || '').replace(/\s*\((فائض|reste)\)\s*/gi, '').trim();
+  const remOf = (ty, g) => items.filter(i => isR(i) && i.sheets_on_hand > 0 && String(i.gsm) === String(g) && (i.paper_type_id === ty.id || baseNm(i) === String(ty.name_ar || '').replace(/\s*\((فائض|reste)\)\s*/gi, '').trim()));
   const itemsView = () => {
     const ql = q.trim().toLowerCase();
     const addB = `<button class="btn" data-add="1">${t('s_add')}</button>`;
@@ -59,16 +62,18 @@ export async function render(m) {
       const rows = items.filter(i => `${nm(i)} ${i.gsm} ${sz(i)}`.toLowerCase().includes(ql)).map(itemCard).join('');
       body = rows || `<div class="muted">${t('s_none')}</div>`;
     } else if (!fT) {
-      body = types.map(x => { const its = items.filter(i => i.paper_type_id === x.id); return its.length ? navBtn('data-nt', x.id, nm(x), `${nf(sum(its))} ${t('s_sheets')}`) : ''; }).join('') || `<div class="muted">${t('s_none')}</div>`;
+      body = types.map(x => { const its = items.filter(i => i.paper_type_id === x.id && !isR(i)); return its.length ? navBtn('data-nt', x.id, nm(x), `${nf(sum(its))} ${t('s_sheets')}`) : ''; }).join('') || `<div class="muted">${t('s_none')}</div>`;
     } else if (!fG) {
-      const ty = types.find(x => x.id === fT), its = items.filter(i => i.paper_type_id === fT);
+      const ty = types.find(x => x.id === fT), its = items.filter(i => i.paper_type_id === fT && !isR(i));
       crumb = `<button class="btn out" data-nb="0" style="min-height:52px">← ${S.lang === 'ar' ? 'رجوع إلى الأنواع' : 'Retour aux types'} <small>(${esc(ty ? nm(ty) : '')})</small></button>`;
       const gs = [...new Set(its.map(i => i.gsm))].sort((a, b) => a - b);
       body = gs.map(g => navBtn('data-ng', g, g + ' g', `${nf(sum(its.filter(i => i.gsm === g)))} ${t('s_sheets')}`)).join('') || `<div class="muted">${t('s_none')}</div>`;
     } else {
       const ty = types.find(x => x.id === fT);
       crumb = `<button class="btn out" data-nb="1" style="min-height:52px">← ${S.lang === 'ar' ? 'رجوع إلى الأوزان' : 'Retour aux grammages'} <small>(${esc(ty ? nm(ty) : '')} · ${esc(fG)} g)</small></button>`;
-      body = items.filter(i => i.paper_type_id === fT && String(i.gsm) === fG).sort((a, b) => Number(a.width_cm) * Number(a.length_cm) - Number(b.width_cm) * Number(b.length_cm)).map(itemCard).join('') || `<div class="muted">${t('s_none')}</div>`;
+      body = items.filter(i => i.paper_type_id === fT && String(i.gsm) === fG && !isR(i)).sort((a, b) => Number(a.width_cm) * Number(a.length_cm) - Number(b.width_cm) * Number(b.length_cm)).map(itemCard).join('') || `<div class="muted">${t('s_none')}</div>`;
+      const rs = ty ? remOf(ty, fG) : [];
+      body += `<h2 style="margin-top:10px">♻ ${S.lang === 'ar' ? 'الفائض' : 'Chutes'} <small style="color:var(--mute);font-size:15px">(${esc(ty ? nm(ty) : '')} · ${esc(fG)} g)</small></h2>` + (rs.length ? rs.map(i => `<div class="card f" style="border:2px dashed #16A34A"><div class="row" style="border:0;padding:0"><b>♻ ${esc(sz(i))}</b><span class="badge">${nf(i.sheets_on_hand)} ${t('s_sheets')}</span></div><button class="btn out" data-hist="${i.id}" style="min-height:40px">📜 ${t('s_hist')}</button></div>`).join('') : `<div class="muted">${t('s_remnone')}</div>`);
     }
     return `${addB}<div class="f">${searchB}${crumb}<div id="sl" class="f">${body}</div></div>`;
   };
@@ -157,8 +162,8 @@ export async function render(m) {
   }
 
   const draw = () => {
-    if (seg === 'buy' && !isM) seg = 'dash';
-    const tabs = [['dash', t('s_dash')], ['items', t('s_items')], ['film', S.lang === 'ar' ? 'الأفلام' : 'Films'], ['rem', t('s_rem')], ...(isM ? [['buy', S.lang === 'ar' ? '🛒 شراء' : '🛒 Achat']] : [])];
+    if ((seg === 'buy' && !isM) || seg === 'rem') seg = 'dash';
+    const tabs = [['dash', t('s_dash')], ['items', t('s_items')], ['film', S.lang === 'ar' ? 'الأفلام' : 'Films'], ...(isM ? [['buy', S.lang === 'ar' ? '🛒 شراء' : '🛒 Achat']] : [])];
     const sg = (k, l) => `<button class="btn ${seg === k ? '' : 'out'}" data-seg="${k}" style="min-height:52px;padding:0 4px;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l}</button>`;
     m.innerHTML = `<div style="display:grid;grid-template-columns:repeat(${tabs.length},minmax(0,1fr));gap:6px">${tabs.map(x => sg(x[0], x[1])).join('')}</div><div id="sb" class="f">${seg === 'dash' ? dash() : seg === 'rem' ? remView() : seg === 'buy' ? buyView() : seg === 'film' ? '' : itemsView()}</div>`;
     if (seg === 'buy') bindBuy();
