@@ -1,8 +1,9 @@
 {
+  "id": "./chief.html",
   "name": "طيف للإنتاج",
   "short_name": "طيف للإنتاج",
   "start_url": "./chief.html",
-  "scope": "./",
+  "scope": "./chief.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#EEF1F6",
