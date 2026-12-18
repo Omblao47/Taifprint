@@ -1,5 +1,5 @@
 // رقم النسخة: ارفعه عند كل تحديث للملفات ليصل التغيير إلى الجميع
-const APP_VER = '20261218a';
+const APP_VER = '20261218b';
 const CHIEF = window.TAIF_MODE === 'chief';
 // مسؤول الإنتاج: الرئيسية + الإنتاج + المخزون (بدون الطلبات)
 const navOf = role => (role === 'production_manager' ? ['home', 'production', 'stock'] : NAV[role]);
@@ -92,10 +92,6 @@ async function boot() {
   if (!p || !p.active || !NAV[p.role]) {
     await sb.auth.signOut();
     return login(t('noProfile'));
-  }
-  if (CHIEF && p.role !== 'production_manager') {
-    await sb.auth.signOut();
-    return login(S.lang === 'ar' ? 'هذا التطبيق خاص بمسؤول الإنتاج' : 'Application réservée au chef de production');
   }
   S.profile = p;
   if (!localStorage.getItem('lang')) S.lang = p.language || 'ar';
