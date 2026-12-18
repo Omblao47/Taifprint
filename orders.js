@@ -24,6 +24,7 @@ export async function render(m) {
   await askPending();
   const role = S.profile.role, bid = S.profile.branch_id;
   const can = ['manager', 'production_manager', 'sales'].includes(role), mgr = role === 'manager', hide = role === 'production_manager';
+  const canEditC = ['manager', 'sales'].includes(role);
   const R = await Promise.all([
     sb.from('orders').select('*').eq('hidden', false).order('created_at', { ascending: false }).limit(300),
     sb.from('customers').select('id,customer_code,name,phone,address,customer_type').order('name')
@@ -69,6 +70,7 @@ export async function render(m) {
     const rows = customers.filter(c => !ql || `${c.name} ${c.phone || ''} ${c.customer_code}`.toLowerCase().includes(ql)).map(c => {
       const os = orders.filter(o => o.customer_id === c.id);
       return `<details class="card"><summary style="cursor:pointer;list-style:none"><div class="row" style="border:0;padding:0"><b>${esc(c.name)}</b><span class="badge">${esc(c.customer_code)}</span></div><small>${esc(c.phone || '')} ${esc(c.address || '')}</small></summary>
+      ${canEditC ? `<button class="btn out" data-ce="${c.id}" style="min-height:44px;margin:8px 0">✏ ${t('o_edit')}</button>` : ''}
       ${os.map(o => `<div class="row"><span>${esc(title(o))}<br><small style="color:var(--mute)">${esc(o.order_number)}</small></span><span class="badge">${esc(t('st')[o.status] || o.status)}</span></div>`).join('') || `<div class="muted">${t('none')}</div>`}</details>`;
     }).join('');
     return (can ? `<button class="btn" data-act="newcustomer">${t('o_newc')}</button>` : '') + (rows || `<div class="muted">${t('o_noc')}</div>`);
@@ -77,6 +79,7 @@ export async function render(m) {
   const wire = () => {
     document.querySelectorAll('[data-act]').forEach(b => (b.onclick = () => (b.dataset.act === 'neworder' ? newOrder() : custForm())));
     document.querySelectorAll('[data-edit]').forEach(b => (b.onclick = () => editOrder(b.dataset.edit)));
+    document.querySelectorAll('[data-ce]').forEach(b => (b.onclick = () => custEdit(cus[b.dataset.ce])));
     document.querySelectorAll('[data-rep]').forEach(b => (b.onclick = async () => {
       const x = orders.find(z => z.id === b.dataset.rep);
       const mod = await import(`./reorder.js?v=${Date.now()}`);
@@ -134,6 +137,37 @@ export async function render(m) {
         d.remove();
         render(m);
       } catch (e) { console.error(e); d.querySelector('#de').textContent = t('err') + ': ' + (e.message || e); btn.disabled = false; }
+    };
+  }
+
+  function custEdit(c) {
+    if (!c) return;
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px;overflow:auto';
+    d.innerHTML = `<div class="card f" style="width:100%;max-width:420px"><b>${esc(c.customer_code || '')}</b>
+    <input id="en" placeholder="${t('o_name')}" value="${esc(c.name || '')}">
+    <select id="et" aria-label="type"><option value="individual" ${c.customer_type === 'company' ? '' : 'selected'}>${t('o_ind')}</option><option value="company" ${c.customer_type === 'company' ? 'selected' : ''}>${t('o_co')}</option></select>
+    <input id="ep" type="tel" placeholder="${t('o_phone')}" value="${esc(c.phone || '')}">
+    <input id="ea" placeholder="${t('o_addr')}" value="${esc(c.address || '')}">
+    <small style="color:var(--mute)">${S.lang === 'ar' ? 'كل طلبيات الزبون تبقى في الأرشيف كما هي، ويتغير الاسم والبيانات فقط.' : 'Toutes les commandes du client restent dans l’archive ; seules les données changent.'}</small>
+    <div class="err" id="ee" role="alert"></div><button class="btn" id="es">${t('o_save')}</button><button class="btn out" id="ec">${t('o_cancel')}</button></div>`;
+    document.body.appendChild(d);
+    d.querySelector('#ec').onclick = () => d.remove();
+    d.querySelector('#es').onclick = async () => {
+      const name = d.querySelector('#en').value.trim();
+      if (!name) return (d.querySelector('#ee').textContent = t('o_req'));
+      const btn = d.querySelector('#es');
+      btn.disabled = true;
+      const { data, error } = await sb.from('customers').update({ name, customer_type: d.querySelector('#et').value, phone: d.querySelector('#ep').value.trim() || null, address: d.querySelector('#ea').value.trim() || null }).eq('id', c.id).select('id');
+      if (error || !(data && data.length)) {
+        d.querySelector('#ee').textContent = error ? t('err') + ': ' + error.message : (S.lang === 'ar' ? 'لم يُحفظ التعديل: لا توجد صلاحية على جدول الزبائن' : 'Modification non enregistrée : droits insuffisants');
+        btn.disabled = false;
+        return;
+      }
+      d.remove();
+      tab = 'customers';
+      msg = S.lang === 'ar' ? 'تم حفظ بيانات الزبون' : 'Client enregistré';
+      render(m);
     };
   }
 
