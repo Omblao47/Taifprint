@@ -1,5 +1,5 @@
 // رقم النسخة: ارفعه عند كل تحديث للملفات ليصل التغيير إلى الجميع
-const APP_VER = '20261217a';
+const APP_VER = '20261218a';
 const CHIEF = window.TAIF_MODE === 'chief';
 // مسؤول الإنتاج: الرئيسية + الإنتاج + المخزون (بدون الطلبات)
 const navOf = role => (role === 'production_manager' ? ['home', 'production', 'stock'] : NAV[role]);
