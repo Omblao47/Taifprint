@@ -89,6 +89,7 @@ function queueable(req, url) {
   if (name.startsWith('rpc/')) return req.method === 'POST' && Q_RPC.includes(name.slice(4));
   if (name === 'order_item_stages' || name === 'orders' || name === 'order_items') return req.method === 'PATCH';
   if (name === 'stage_assignments' || name === 'stage_events') return req.method === 'POST' || req.method === 'DELETE';
+  if (name === 'manager_messages') return req.method === 'POST' || req.method === 'PATCH';
   return false;
 }
 
