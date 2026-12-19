@@ -1,164 +1,145 @@
-// رقم النسخة: ارفعه عند كل تحديث للملفات ليصل التغيير إلى الجميع
-const APP_VER = '20261219a';
-const CHIEF = window.TAIF_MODE === 'chief';
-// مسؤول الإنتاج: الرئيسية + الإنتاج + المخزون (بدون الطلبات)
-const navOf = role => (role === 'production_manager' ? ['home', 'production', 'stock'] : NAV[role]);
-import { sb, S, t, $, esc, NAV, ic } from './core.js';
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 
-function applyLang() {
-  document.documentElement.lang = S.lang;
-  document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
-}
+// لكل تطبيق جلسة دخول خاصة به: تطبيق المدير وتطبيق «طيف للإنتاج» يبقيان مفتوحين معاً على نفس الهاتف
+export const sb = createClient(
+  'https://rierymzwgjdxccgfxitl.supabase.co',
+  'sb_publishable_fvG1ZCdZ-nR210L5Hzr38A_x7DY7Ap8',
+  { auth: { persistSession: true, autoRefreshToken: true, storageKey: window.TAIF_MODE === 'chief' ? 'taif-chief-auth' : 'taif-manager-auth' } }
+);
 
-function flip(fn) {
-  S.lang = S.lang === 'ar' ? 'fr' : 'ar';
-  localStorage.setItem('lang', S.lang);
-  fn();
-}
+export const S = {
+  profile: null,
+  tab: null,
+  branch: '',
+  lang: localStorage.getItem('lang') || 'ar',
+  homeFilter: '',
+  history: []
+};
 
-export function openTab(nextTab, filterKey = '') {
-  if (!nextTab) return;
-  if (S.tab && S.tab !== nextTab) {
-    S.history.push({ tab: S.tab, filter: S.homeFilter || '' });
-  }
-  S.tab = nextTab;
-  S.homeFilter = filterKey;
-  syncNav();
-  tab();
-}
-
-export function goBack() {
-  if (!S.history.length) return;
-  const prev = S.history.pop();
-  S.tab = prev.tab;
-  S.homeFilter = prev.filter || '';
-  syncNav();
-  tab();
-}
-
-function syncNav() {
-  document.body.dataset.tab = S.tab || 'login';
-  const sec = $('#sec');
-  if (sec) {
-    sec.textContent = t(S.tab);
-    sec.style.animation = 'none';
-    void sec.offsetWidth;
-    sec.style.animation = '';
-  }
-  document.querySelectorAll('.nav [data-tab]').forEach(b => {
-    b.classList.toggle('on', b.dataset.tab === S.tab);
-  });
-  const backBtn = $('#bk');
-  if (backBtn) {
-    backBtn.style.display = S.history.length ? '' : 'none';
-    backBtn.textContent = S.lang === 'ar' ? '← رجوع' : '← Retour';
-  }
-}
-
-function login(msg = '') {
-  applyLang();
-  document.body.dataset.tab = 'login';
-  S.history = [];
-  S.homeFilter = '';
-  $('#app').innerHTML = `
-    <form class="login" id="lf">
-      <h1>${CHIEF ? (S.lang === 'ar' ? 'طيف للإنتاج' : 'TAIF PRODUCTION') : 'TAIF PRINT ERP'}</h1>
-      ${CHIEF && window.TAIF_EMAIL ? `<input id="em" type="hidden" value="${esc(window.TAIF_EMAIL)}" autocomplete="username">` : `<input id="em" type="email" autocomplete="username" placeholder="${t('email')}" required>`}
-      <input id="pw" type="password" autocomplete="current-password" placeholder="${t('password')}" required>
-      <div class="err" id="er" role="alert">${esc(msg)}</div>
-      <button class="btn" type="submit">${t('login')}</button>
-      <button class="ghost" type="button" id="lg" style="color:#12305F;border-color:#C9D6EE">${S.lang === 'ar' ? 'Français' : 'العربية'}</button>
-    </form>
-  `;
-  $('#lg').onclick = () => flip(login);
-  $('#lf').onsubmit = async e => {
-    e.preventDefault();
-    const { error } = await sb.auth.signInWithPassword({
-      email: $('#em').value.trim(),
-      password: $('#pw').value
-    });
-    if (error) {
-      $('#er').textContent = t('loginErr');
-      return;
+export const T = {
+  ar: {
+    email: 'البريد الإلكتروني',
+    password: 'كلمة المرور',
+    login: 'دخول',
+    logout: 'خروج',
+    back: 'رجوع',
+    loginErr: 'البريد أو كلمة المرور غير صحيحة',
+    noProfile: 'حسابك غير مفعّل بعد. تواصل مع المدير.',
+    hello: 'مرحباً',
+    home: 'الرئيسية',
+    production: 'الإنتاج',
+    orders: 'الطلبات',
+    stock: 'المخزون',
+    archive: 'الأرشيف',
+    office: 'المكتب',
+    tasks: 'مهامي',
+    newOrders: 'طلبات جديدة',
+    inProd: 'قيد الإنتاج',
+    late: 'متأخرة',
+    lowStock: 'مواد منخفضة',
+    latest: 'أحدث الطلبات',
+    none: 'لا توجد طلبات بعد',
+    soon: 'يُبنى هذا القسم في الخطوة التالية',
+    loading: 'جارٍ التحميل…',
+    err: 'تعذّر تحميل البيانات',
+    role: {
+      manager: 'المدير',
+      production_manager: 'مسؤول الإنتاج',
+      sales: 'الاستقبال والمبيعات',
+      operator: 'عامل إنتاج',
+      storekeeper: 'مسؤول المخزون'
+    },
+    st: {
+      received: 'جديدة',
+      quoted: 'عرض سعر',
+      design: 'تصميم',
+      awaiting_approval: 'بانتظار الموافقة',
+      approved: 'معتمدة',
+      production: 'قيد الإنتاج',
+      quality_check: 'مراقبة الجودة',
+      ready: 'جاهزة للتسليم',
+      delivered: 'مُسلَّمة',
+      cancelled: 'ملغاة'
     }
-    boot();
-  };
-}
-
-async function boot() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) return login();
-  const { data: p } = await sb.from('profiles').select('*').eq('user_id', session.user.id).maybeSingle();
-  if (!p || !p.active || !NAV[p.role]) {
-    await sb.auth.signOut();
-    return login(t('noProfile'));
-  }
-  S.profile = p;
-  if (!localStorage.getItem('lang')) S.lang = p.language || 'ar';
-  const { data: b } = await sb.from('branches').select('name').eq('id', p.branch_id).maybeSingle();
-  S.branch = b?.name || '';
-  S.history = [];
-  S.homeFilter = '';
-  S.tab = navOf(p.role)[0];
-  shell();
-}
-
-function shell() {
-  applyLang();
-  const p = S.profile;
-  const backLabel = S.lang === 'ar' ? '← رجوع' : '← Retour';
-  $('#app').innerHTML = `
-    <header class="top">
-      <div class="t">
-        <small>${t('hello')}، ${esc(p.full_name)} · ${esc(t('role')[p.role])}</small>
-        <b>TAIF PRINT</b>
-        ${S.branch ? `<small>${esc(S.branch)}</small>` : ''}
-      </div>
-      <button class="ghost" id="bk" style="${S.history.length ? '' : 'display:none'}">${backLabel}</button>
-      <button class="ghost" id="lg" aria-label="language">${S.lang === 'ar' ? 'FR' : 'AR'}</button>
-      <button class="ghost" id="lo" aria-label="${t('logout')}">${t('logout')}</button>
-    </header>
-    <div class="sec" id="sec"></div>
-    <main id="main"></main>
-    <nav class="nav">
-      ${navOf(p.role).map(k => `<button data-tab="${k}" class="${k === S.tab ? 'on' : ''}">${ic(k)}${t(k)}</button>`).join('')}
-    </nav>
-  `;
-  $('#bk').onclick = () => goBack();
-  syncNav();
-  $('#lg').onclick = () => flip(shell);
-  $('#lo').onclick = async () => {
-    await sb.auth.signOut();
-    login();
-  };
-  document.querySelectorAll('.nav [data-tab]').forEach(b => {
-    b.onclick = () => openTab(b.dataset.tab, '');
-  });
-  tab();
-}
-
-let tabSeq = 0;
-async function tab() {
-  const m = $('#main');
-  const my = ++tabSeq;
-  m.innerHTML = `<div class="muted">${t('loading')}</div>`;
-  const timer = setTimeout(() => {
-    if (my === tabSeq && m.querySelector('.muted') && m.textContent.includes(t('loading'))) {
-      m.innerHTML = `<div class="err" style="direction:ltr;text-align:left">Timeout (12s) in: ${esc(S.tab)}<br>Supabase did not answer or a file is stuck. Send a screenshot of this to support.</div>`;
+  },
+  fr: {
+    email: 'E-mail',
+    password: 'Mot de passe',
+    login: 'Connexion',
+    logout: 'Déconnexion',
+    back: 'Retour',
+    loginErr: 'E-mail ou mot de passe incorrect',
+    noProfile: "Votre compte n'est pas encore activé. Contactez l'administrateur.",
+    hello: 'Bonjour',
+    home: 'Accueil',
+    production: 'Production',
+    orders: 'Commandes',
+    stock: 'Stock',
+    archive: 'Archive',
+    office: 'Bureau',
+    tasks: 'Mes tâches',
+    newOrders: 'Nouvelles commandes',
+    inProd: 'En production',
+    late: 'En retard',
+    lowStock: 'Stock bas',
+    latest: 'Dernières commandes',
+    none: 'Aucune commande',
+    soon: 'Cette section arrive à la prochaine étape',
+    loading: 'Chargement…',
+    err: 'Chargement impossible',
+    role: {
+      manager: 'Administrateur',
+      production_manager: 'Chef de production',
+      sales: 'Commercial / Réception',
+      operator: 'Opérateur',
+      storekeeper: 'Magasinier'
+    },
+    st: {
+      received: 'Nouvelle',
+      quoted: 'Devis',
+      design: 'Design',
+      awaiting_approval: 'Attente validation',
+      approved: 'Validée',
+      production: 'En production',
+      quality_check: 'Contrôle qualité',
+      ready: 'Prête',
+      delivered: 'Livrée',
+      cancelled: 'Annulée'
     }
-  }, 12000);
-  try {
-    const file = S.tab === 'home' && S.profile?.role === 'production_manager' ? 'chiefhome' : S.tab;
-    const mod = await import(`./${file}.js?v=${APP_VER}`);
-    await mod.render(m);
-  } catch (e) {
-    console.error(e);
-    const missing = /dynamically imported|Failed to fetch|Importing a module/i.test(String(e.message));
-    m.innerHTML = `<div class="err" style="direction:ltr;text-align:left">${esc(S.tab)}: ${esc(e.message || e)}</div><div class="muted">${t(missing ? 'soon' : 'err')}</div>`;
-  } finally {
-    clearTimeout(timer);
   }
-}
+};
 
-import('./offline.js?v=' + APP_VER).catch(() => {});
-boot();
+export const addText = d => {
+  for (const l of ['ar', 'fr']) Object.assign(T[l], d[l] || {});
+};
+
+export const t = k => T[S.lang][k] ?? k;
+export const $ = s => document.querySelector(s);
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
+
+export const NAV = {
+  manager: ['home', 'production', 'orders', 'office', 'stock', 'archive'],
+  production_manager: ['production', 'orders', 'stock'],
+  sales: ['orders'],
+  operator: ['tasks'],
+  storekeeper: ['stock']
+};
+
+const ICON = {
+  home: 'M3 11l9-8 9 8v9H3z',
+  production: 'M3 8h18v10H3zM7 8V4h10v4',
+  orders: 'M5 3h14v18H5zM9 8h6M9 12h6',
+  stock: 'M3 7l9-4 9 4v10l-9 4-9-4z',
+  tasks: 'M5 3h14v18H5zM9 12l2 2 4-4',
+  archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
+  office: 'M4 4h16v12H4zM8 20h8M12 16v4'
+};
+
+export const ic = k =>
+  `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
