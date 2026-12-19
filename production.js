@@ -94,9 +94,11 @@ export async function render(m) {
 
   m.innerHTML = `<style>.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:8px 16px;min-height:48px;font-size:16px;cursor:pointer}.chip.on{background:#E8EEFA;border-color:var(--navy);color:var(--navy);font-weight:700}</style>
   <button class="btn out" id="flt" style="min-height:56px;font-size:17px;border-color:#D32F2F;color:#B71C1C">🔧 ${t('p_fault')}</button>
+  <button class="btn out" id="msgm" style="min-height:56px;font-size:17px">📨 ${S.lang === 'ar' ? 'رسالة للمدير' : 'Message au directeur'}</button>
   <small style="color:var(--mute)">${t('p_leg')}</small>
   ${or.length ? or.map(orderCard).join('') : `<div class="muted">${t('p_none')}</div>`}`;
   m.querySelector('#flt').onclick = async () => { try { const mod = await import(`./fault.js?v=${Date.now()}`); await mod.faultDialog(); } catch (e) { console.error(e); } };
+  m.querySelector('#msgm').onclick = () => msgDialog();
   m.querySelectorAll('details').forEach(d => (d.ontoggle = () => (d.open ? openSet.add(d.dataset.oid) : openSet.delete(d.dataset.oid))));
   m.querySelectorAll('[data-pv]').forEach(b => (b.onclick = () => { pView = b.dataset.pv; render(m); }));
   m.querySelectorAll('[data-start]').forEach(b => (b.onclick = async () => {
@@ -191,6 +193,49 @@ export async function render(m) {
     document.body.appendChild(d);
     d.querySelector('#al_ok').onclick = () => { d.remove(); res(); };
   });
+
+  const toast = txt => {
+    const d = document.createElement('div');
+    d.textContent = txt;
+    d.style.cssText = 'position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#0B0D12;color:#fff;padding:12px 18px;border-radius:12px;z-index:80;font-weight:800;max-width:90%;text-align:center';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 3500);
+  };
+
+  // رسالة من مسؤول الإنتاج إلى المدير (بلا اسم زبون ولا سعر)
+  function msgDialog() {
+    const ar = S.lang === 'ar';
+    const kinds = [['ready', ar ? '✅ جاهزة للتسليم' : '✅ Prête'], ['paper', ar ? '📄 نقص ورق' : '📄 Manque de papier'], ['fault', ar ? '🔧 عطل ماكينة' : '🔧 Panne machine'], ['late', ar ? '⏰ تأخير' : '⏰ Retard'], ['note', ar ? '💬 أخرى' : '💬 Autre']];
+    let kind = 'note';
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:60';
+    d.innerHTML = `<div class="card f" style="width:100%;max-width:720px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0">
+      <b>📨 ${ar ? 'رسالة للمدير' : 'Message au directeur'}</b>
+      <select id="mo" aria-label="order"><option value="">${ar ? 'بخصوص طلبية (اختياري)' : 'À propos d’une commande (facultatif)'}</option>${or.map(o => `<option value="${o.id}">${esc((itBy[o.id] || []).map(i => i.product_name).join(' + ') || '—')} · ${esc(o.due_date || '')}</option>`).join('')}</select>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">${kinds.map(k => `<button type="button" class="chip" data-k="${k[0]}">${k[1]}</button>`).join('')}</div>
+      <textarea id="mt" rows="4" placeholder="${ar ? 'اكتب الرسالة…' : 'Écrivez le message…'}" style="width:100%;font-size:18px;padding:12px;border-radius:14px;border:1px solid var(--line)"></textarea>
+      <div class="err" id="me" role="alert"></div>
+      <button class="btn" id="ms" style="min-height:56px">${ar ? 'إرسال' : 'Envoyer'}</button><button class="btn out" id="mc">${t('o_cancel')}</button></div>`;
+    document.body.appendChild(d);
+    const ta = d.querySelector('#mt');
+    d.querySelector('#mc').onclick = () => d.remove();
+    d.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => {
+      kind = b.dataset.k;
+      d.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b));
+      const cur = ta.value.trim();
+      if (!cur || kinds.some(x => x[1] === cur)) ta.value = kinds.find(x => x[0] === kind)[1];
+    }));
+    d.querySelector('#ms').onclick = async () => {
+      const body = ta.value.trim();
+      if (!body) return (d.querySelector('#me').textContent = ar ? 'اكتب الرسالة أو اختر عبارة' : 'Écrivez un message');
+      const btn = d.querySelector('#ms');
+      btn.disabled = true;
+      const r = await sb.from('manager_messages').insert({ branch_id: bid, order_id: d.querySelector('#mo').value || null, kind, body });
+      if (r.error) { d.querySelector('#me').textContent = t('err') + ': ' + r.error.message; btn.disabled = false; return; }
+      d.remove();
+      toast(ar ? '✅ أُرسلت الرسالة إلى المدير' : '✅ Message envoyé');
+    };
+  }
 
   const chooseSheet = (choices, oi) => new Promise(res => {
     const d = document.createElement('div');
@@ -306,6 +351,7 @@ export async function render(m) {
         openSet.add(ordOf[s.order_item_id]); close();
         if (note && note.text && (note.red || note.text.includes('♻'))) await showAlert(note.text);
         if (becameReady && S.profile.role === 'manager') { try { const sh = await import('./share.js?v=' + Date.now()); await sh.shareDialog(ordOf[s.order_item_id], 'ready'); } catch (e) { console.warn(e); } }
+        else if (becameReady) toast(S.lang === 'ar' ? '✅ اكتملت الطلبية، وتم إبلاغ المدير تلقائيًا' : '✅ Commande terminée, le directeur est informé');
         render(m);
       } catch (e) { console.error(e); err(t('err') + ': ' + (e.message || e)); btn.disabled = false; }
     };
