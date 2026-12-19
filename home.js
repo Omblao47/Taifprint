@@ -112,11 +112,21 @@ export async function render(container) {
     const oNames = {};
     (oi.data || []).sort((a, b) => a.line_no - b.line_no).forEach(x => (oNames[x.order_id] ||= []).push(x.product_name));
     const oTitle = o => (oNames[o.id] || []).join(' + ') || o.description || o.order_number || '';
+    // رسائل مسؤول الإنتاج للمدير (تظهر للمدير فقط)
+    let msgs = [], inboxOk = false;
+    if (S.profile && S.profile.role === 'manager') {
+      try {
+        const mr = await sb.from('manager_messages').select('id,order_id,kind,body,created_at,read_at').order('created_at', { ascending: false }).limit(40);
+        if (!mr.error) { msgs = mr.data || []; inboxOk = true; }
+      } catch (e) { console.warn('inbox', e); }
+    }
+    const unread = msgs.filter(x => !x.read_at);
     const byNew = [...orders].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     const prodOrders = byNew.filter(o => normalizeStatus(o.status) === 'production');
     const doneOrders = byNew.filter(o => ['ready', 'delivered', 'cancelled'].includes(normalizeStatus(o.status)));
 
     const cards = [
+      ...(inboxOk ? [{ key: 'inbox', label: S.lang === 'ar' ? '📨 الرسائل' : '📨 Messages', count: unread.length, panel: 'inbox', accent: '#7C3AED', alert: unread.length > 0 }] : []),
       { key: 'newOrders', label: t('newOrders'), count: newCount, targetTab: 'orders', filter: 'new', accent: 'var(--cyan)' },
       { key: 'inProd', label: t('inProd'), count: prodOrders.length, panel: 'prod', accent: 'var(--magenta)' },
       { key: 'late', label: t('late'), count: lateCount, panel: 'late', accent: lateCount ? '#D32F2F' : 'var(--yellow)', alert: lateCount > 0 },
@@ -177,8 +187,18 @@ export async function render(container) {
       const nm = x => (S.lang === 'ar' ? x.name_ar : x.name_fr);
       const lab = x => `${nm(x)} · ${x.gsm} g · ${Number(x.width_cm)}×${Number(x.length_cm)}`;
       const ordRow = o => `<div class="row"><span><b>${esc(oTitle(o))}</b><br><small style="color:var(--mute)">${esc(o.order_number || '')} · ${esc(cName[o.customer_id] || '')} · ${esc(String(o.delivered_at || o.due_date || o.created_at || '').slice(0, 10))}</small></span><span class="badge">${esc(t('st')[normalizeStatus(o.status)] || o.status)}</span></div>`;
-      let title = '', rows = '';
-      if (kind === 'low') {
+      let title = '', rows = '', extra = '';
+      if (kind === 'inbox') {
+        title = S.lang === 'ar' ? 'الرسائل' : 'Messages';
+        const icn = { ready: '✅', paper: '📄', fault: '🔧', late: '⏰', note: '💬' };
+        if (unread.length) extra = `<button class="btn out" id="mra" style="min-height:40px;padding:0 10px">✔ ${S.lang === 'ar' ? 'الكل مقروء' : 'Tout lu'}</button>`;
+        rows = msgs.map(x => {
+          const o = orders.find(z => z.id === x.order_id);
+          const when = new Date(x.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+          const ref = o ? `${esc(o.order_number || '')} · ${esc(cName[o.customer_id] || '')} · ` : '';
+          return `<div class="row" style="align-items:flex-start;${x.read_at ? 'opacity:.55' : ''}"><span>${icn[x.kind] || '💬'} <b>${esc(x.body)}</b><br><small style="color:var(--mute)">${ref}${esc(when)}</small></span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${x.kind === 'ready' && o ? `<button class="btn out" data-mwa="${o.id}" style="min-height:40px;padding:0 10px">📱</button>` : ''}${x.read_at ? '' : `<button class="btn out" data-mr="${x.id}" style="min-height:40px;padding:0 12px">✔</button>`}</span></div>`;
+        }).join('');
+      } else if (kind === 'low') {
         title = t('h_low');
         rows = lowItems.map(x => `<div class="row"><span><b>${esc(lab(x))}</b><br><small style="color:var(--mute)">${Number(x.sheets_on_hand).toLocaleString('fr-FR')} ${t('h_sheets')} · ${t('h_min')}: ${Number(x.min_sheets).toLocaleString('fr-FR')}</small></span><button class="btn out" data-add="${x.id}" style="min-height:40px;padding:0 10px">${t('h_add')}</button></div>`).join('');
       } else if (kind === 'late') {
@@ -189,8 +209,13 @@ export async function render(container) {
         }).join('');
       } else if (kind === 'prod') { title = t('h_inprod'); rows = prodOrders.map(ordRow).join(''); }
       else { title = t('h_done'); rows = doneOrders.map(ordRow).join(''); }
-      hp.innerHTML = `<section class="card"><div class="row" style="border:0"><h2>${esc(title)}</h2><button class="btn out" id="hx" style="min-height:40px;padding:0 10px">${t('h_close')}</button></div>${rows || `<div class="muted">${t('h_empty')}</div>`}</section>`;
+      hp.innerHTML = `<section class="card"><div class="row" style="border:0"><h2>${esc(title)}</h2>${extra}<button class="btn out" id="hx" style="min-height:40px;padding:0 10px">${t('h_close')}</button></div>${rows || `<div class="muted">${t('h_empty')}</div>`}</section>`;
       hp.querySelector('#hx').onclick = () => (hp.innerHTML = '');
+      const reopen = async () => { await render(container); const c = container.querySelector('[data-panel="inbox"]'); if (c) c.click(); };
+      hp.querySelectorAll('[data-mr]').forEach(b => (b.onclick = async () => { b.disabled = true; await sb.from('manager_messages').update({ read_at: new Date().toISOString() }).eq('id', b.dataset.mr); reopen(); }));
+      const mra = hp.querySelector('#mra');
+      if (mra) mra.onclick = async () => { mra.disabled = true; await sb.from('manager_messages').update({ read_at: new Date().toISOString() }).is('read_at', null); reopen(); };
+      hp.querySelectorAll('[data-mwa]').forEach(b => (b.onclick = async () => { try { const sh = await import('./share.js?v=' + Date.now()); await sh.shareDialog(b.dataset.mwa, 'ready'); } catch (e) { console.error(e); } }));
       hp.querySelectorAll('[data-add]').forEach(b => (b.onclick = async () => {
         const mod = await import(`./paperadd.js?v=${Date.now()}`);
         await mod.render(container, () => render(container), b.dataset.add);
