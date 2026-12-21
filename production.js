@@ -24,6 +24,8 @@ export async function render(m) {
   ]);
   for (const r of R) if (r.error) throw r.error;
   const [or, it, st, mc, wk, as, cu, pp] = R.map(r => r.data || []);
+  const fBy = {};
+  try { const fr = await sb.from('order_files').select('id,order_id,name,mime').limit(300); (fr.data || []).forEach(f => (fBy[f.order_id] ||= []).push(f)); } catch (e) { /* الجدول غير جاهز */ }
   if (or.length === 1 && !openSet.size) openSet.add(or[0].id);
   const cusN = Object.fromEntries(cu.map(c => [c.id, c.name]));
   const wkN = Object.fromEntries(wk.map(w => [w.id, w.full_name]));
@@ -64,6 +66,7 @@ export async function render(m) {
     return `<div class="card" style="background:var(--tint,#f4f6fa);box-shadow:none;margin:8px 0">${kv(t('p_ipaper'), i.paper)}${kv(t('p_igr'), i.grammage)}${kv(t('p_iqty'), i.quantity)}${kv(t('p_isize'), i.size)}${kv(t('p_isheet'), sheet)}${kv(t('p_ipiece'), piece)}${kv(t('p_ipps'), i.pieces_per_sheet)}${kv(t('p_isheets'), i.pieces_per_sheet ? Math.ceil(i.quantity / i.pieces_per_sheet) : '')}${kv(t('p_note'), i.finishing_notes)}</div>`;
   };
   const itemBlock = i => `<div style="margin-top:10px"><b>${esc(i.product_name)}</b> <small>· ${i.quantity}</small>${infoBlock(i)}
+    ${(fBy[i.order_id] || []).length ? `<button class="btn" data-rgb="${i.id}" style="min-height:56px;width:100%;font-size:17px">🎨 RGB2CMYK (${fBy[i.order_id].length})</button>` : ''}
     ${(() => { const L = (stBy[i.id] || []).filter(s => s.status !== 'skipped').sort((a, b) => a.sort_order - b.sort_order || a.poste - b.poste); const nx = L.find(s => s.status !== 'completed'); return L.map(s => stageRow(s, nx && nx.id === s.id)).join(''); })()}</div>`;
   const orderCard = o => {
     const items = (itBy[o.id] || []).sort((a, b) => a.line_no - b.line_no);
@@ -99,6 +102,10 @@ export async function render(m) {
   ${or.length ? or.map(orderCard).join('') : `<div class="muted">${t('p_none')}</div>`}`;
   m.querySelector('#flt').onclick = async () => { try { const mod = await import(`./fault.js?v=${Date.now()}`); await mod.faultDialog(); } catch (e) { console.error(e); } };
   m.querySelector('#msgm').onclick = () => msgDialog();
+  m.querySelectorAll('[data-rgb]').forEach(b => (b.onclick = async () => {
+    const item = it.find(x => x.id === b.dataset.rgb); if (!item) return;
+    try { const mod = await import(`./rgb2cmyk.js?v=${Date.now()}`); await mod.openCard(item, fBy[item.order_id] || [], pp); } catch (e) { console.error(e); showAlert(esc(String(e.message || e))); }
+  }));
   m.querySelectorAll('details').forEach(d => (d.ontoggle = () => (d.open ? openSet.add(d.dataset.oid) : openSet.delete(d.dataset.oid))));
   m.querySelectorAll('[data-pv]').forEach(b => (b.onclick = () => { pView = b.dataset.pv; render(m); }));
   m.querySelectorAll('[data-start]').forEach(b => (b.onclick = async () => {
