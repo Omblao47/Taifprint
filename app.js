@@ -64,13 +64,14 @@ function login(msg = '') {
     <form class="login" id="lf">
       <h1>${CHIEF ? (S.lang === 'ar' ? 'طيف للإنتاج' : 'TAIF PRODUCTION') : 'TAIF PRINT ERP'}</h1>
       ${CHIEF && window.TAIF_EMAIL ? `<input id="em" type="hidden" value="${esc(window.TAIF_EMAIL)}" autocomplete="username">` : `<input id="em" type="email" autocomplete="username" placeholder="${t('email')}" required>`}
-      <input id="pw" type="password" autocomplete="current-password" placeholder="${t('password')}" required>
+      <div style="position:relative"><input id="pw" type="password" autocomplete="current-password" placeholder="${t('password')}" required style="width:100%;padding-inline-end:56px"><button type="button" id="pwv" aria-label="show password" style="position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);min-height:44px;min-width:44px;border:0;background:transparent;font-size:22px;cursor:pointer">👁</button></div>
       <div class="err" id="er" role="alert">${esc(msg)}</div>
       <button class="btn" type="submit">${t('login')}</button>
       <button class="ghost" type="button" id="lg" style="color:#12305F;border-color:#C9D6EE">${S.lang === 'ar' ? 'Français' : 'العربية'}</button>
     </form>
   `;
   $('#lg').onclick = () => flip(login);
+  $('#pwv').onclick = () => { const p = $('#pw'), show = p.type === 'password'; p.type = show ? 'text' : 'password'; $('#pwv').textContent = show ? '🙈' : '👁'; };
   $('#lf').onsubmit = async e => {
     e.preventDefault();
     const { error } = await sb.auth.signInWithPassword({
