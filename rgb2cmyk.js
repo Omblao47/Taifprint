@@ -207,7 +207,7 @@ export async function openCard(item, files, papers) {
   async function openFile(f) {
     q('#err').textContent = ''; q('#busy').style.display = 'grid'; q('#busy').textContent = 'جارٍ التحميل…'; q('#pgbar').hidden = true; res = null;
     q('#ftabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === f.id));
-    const { data, error } = await sb.from('order_files').select('data,mime,name').eq('id', f.id).single();
+    const { data, error } = await sb.from('order_print_files').select('data,mime,name').eq('id', f.id).single();
     if (error || !data) { q('#busy').style.display = 'none'; q('#err').textContent = 'تعذّر تحميل الملف' + (error ? ': ' + error.message : ''); return; }
     try {
       if (/pdf/i.test(data.mime)) {
