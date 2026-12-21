@@ -25,6 +25,8 @@ export async function render(m) {
   const orders = R[0].data || [], cName = Object.fromEntries((R[1].data || []).map(c => [c.id, c.name])), ctx = R[2];
   for (const o of orders) { const { error } = await sb.rpc('office_prepare', { p_order: o.id }); if (error) throw error; }
   const ids = orders.map(o => o.id);
+  const isM = S.profile.role === 'manager', fBy = {};
+  if (isM && ids.length) { try { const fr = await sb.from('order_files').select('id,order_id,name,mime,size_bytes').in('order_id', ids).order('created_at'); (fr.data || []).forEach(f => (fBy[f.order_id] ||= []).push(f)); } catch (e) { /* الجدول غير جاهز */ } }
   let its = ids.length ? (await sb.from('order_items').select('*').in('order_id', ids).order('line_no')).data || [] : [];
   // تعبئة تلقائية لما لم يُعبَّأ بعد
   for (const i of its) {
@@ -68,11 +70,36 @@ export async function render(m) {
       <small style="color:var(--mute)">${esc(o.order_number)} · ${esc(cName[o.customer_id] || '')}</small>
       <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><div style="flex:1;height:8px;background:#E3E8F0;border-radius:4px"><div style="width:${pc}%;height:8px;background:var(--green);border-radius:4px"></div></div><b>${pc}%</b></div></summary>
       ${mine.map(itemBlock).join('')}
+      ${isM ? `<div class="card f" data-files="${o.id}" style="box-shadow:none"><b>🎨 RGB2CMYK — ${S.lang === 'ar' ? 'ملف للإنتاج (PDF أو PNG، اختياري)' : 'Fichier pour la production (PDF/PNG, facultatif)'}</b>
+        ${(fBy[o.id] || []).map(f => `<div class="row"><span>📎 ${esc(f.name)} <small>(${Math.max(1, Math.round(f.size_bytes / 1024))} KB)</small></span><button class="btn out" data-fdel="${f.id}" style="min-height:44px;padding:0 12px">🗑</button></div>`).join('')}
+        <input type="file" data-fup="${o.id}" multiple accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg">
+        <small class="muted">${S.lang === 'ar' ? 'حتى 5 ميغابايت للملف. يُحذف تلقائيًا عند تسليم الطلبية أو إلغائها.' : '5 Mo max. Supprimé automatiquement à la livraison ou annulation.'}</small><div class="err" data-fe role="alert"></div></div>` : ''}
       <div class="f"><div class="err" data-oe role="alert"></div>${S.profile.role === 'manager' ? `<button class="btn out" data-rpt="${o.id}" style="min-height:52px">📊 ${t('f_report')}</button>` : ''}<button class="btn" data-send="${o.id}">${t('f_send')}</button></div></details>`;
   };
   m.innerHTML = `${orders.length ? orders.map(orderCard).join('') : `<div class="muted">${t('f_none')}</div>`}`;
   m.querySelectorAll('details').forEach(d => (d.ontoggle = () => (d.open ? open.add(d.dataset.oid) : open.delete(d.dataset.oid))));
 
+  m.querySelectorAll('[data-fup]').forEach(inp => (inp.onchange = async () => {
+    const box = inp.closest('[data-files]'), e = box.querySelector('[data-fe]'); e.textContent = '';
+    const rd = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(f); });
+    for (const f of inp.files) {
+      const mime = f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : '');
+      if (!/^(application\/pdf|image\/png|image\/jpeg)$/.test(mime)) { e.textContent = (S.lang === 'ar' ? 'نوع غير مدعوم: ' : 'Type non pris en charge : ') + f.name; continue; }
+      if (f.size > 5 * 1024 * 1024) { e.textContent = (S.lang === 'ar' ? 'أكبر من 5 ميغابايت: ' : 'Plus de 5 Mo : ') + f.name; continue; }
+      try {
+        const data = await rd(f);
+        const { error } = await sb.from('order_files').insert({ branch_id: S.profile.branch_id, order_id: inp.dataset.fup, name: f.name, mime, size_bytes: f.size, data });
+        if (error) { e.textContent = t('err') + ': ' + error.message; return; }
+      } catch (x) { e.textContent = String(x.message || x); return; }
+    }
+    render(m);
+  }));
+  m.querySelectorAll('[data-fdel]').forEach(b => (b.onclick = async () => {
+    if (!confirm(S.lang === 'ar' ? 'حذف هذا الملف؟' : 'Supprimer ce fichier ?')) return;
+    const { error } = await sb.from('order_files').delete().eq('id', b.dataset.fdel);
+    if (error) return alert(t('err') + ': ' + error.message);
+    render(m);
+  }));
   m.querySelectorAll('[data-st]').forEach(b => (b.onclick = async () => {
     const v = b.dataset.v, now = new Date().toISOString();
     const upd = { status: v };
