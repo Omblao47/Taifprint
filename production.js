@@ -25,7 +25,7 @@ export async function render(m) {
   for (const r of R) if (r.error) throw r.error;
   const [or, it, st, mc, wk, as, cu, pp] = R.map(r => r.data || []);
   const fBy = {};
-  try { const fr = await sb.from('order_files').select('id,order_id,name,mime').limit(300); (fr.data || []).forEach(f => (fBy[f.order_id] ||= []).push(f)); } catch (e) { /* الجدول غير جاهز */ }
+  try { const fr = await sb.from('order_print_files').select('id,order_id,name,mime').limit(300); (fr.data || []).forEach(f => (fBy[f.order_id] ||= []).push(f)); } catch (e) { /* الجدول غير جاهز */ }
   if (or.length === 1 && !openSet.size) openSet.add(or[0].id);
   const cusN = Object.fromEntries(cu.map(c => [c.id, c.name]));
   const wkN = Object.fromEntries(wk.map(w => [w.id, w.full_name]));
