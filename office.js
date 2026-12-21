@@ -73,7 +73,7 @@ export async function render(m) {
       ${isM ? `<div class="card f" data-files="${o.id}" style="box-shadow:none"><b>🎨 RGB2CMYK — ${S.lang === 'ar' ? 'ملف للإنتاج (PDF أو PNG، اختياري)' : 'Fichier pour la production (PDF/PNG, facultatif)'}</b>
         ${(fBy[o.id] || []).map(f => `<div class="row"><span>📎 ${esc(f.name)} <small>(${Math.max(1, Math.round(f.size_bytes / 1024))} KB)</small></span><button class="btn out" data-fdel="${f.id}" style="min-height:44px;padding:0 12px">🗑</button></div>`).join('')}
         <input type="file" data-fup="${o.id}" multiple accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg">
-        <small class="muted">${S.lang === 'ar' ? 'حتى 5 ميغابايت للملف. يُحذف تلقائيًا عند تسليم الطلبية أو إلغائها.' : '5 Mo max. Supprimé automatiquement à la livraison ou annulation.'}</small><div class="err" data-fe role="alert"></div></div>` : ''}
+        <small class="muted">${S.lang === 'ar' ? 'حتى 15 ميغابايت للملف. يُحذف تلقائيًا عند انتهاء مراحل الطباعة.' : '15 Mo max. Supprimé automatiquement à la fin de l’impression.'}</small><div class="err" data-fe role="alert"></div></div>` : ''}
       <div class="f"><div class="err" data-oe role="alert"></div>${S.profile.role === 'manager' ? `<button class="btn out" data-rpt="${o.id}" style="min-height:52px">📊 ${t('f_report')}</button>` : ''}<button class="btn" data-send="${o.id}">${t('f_send')}</button></div></details>`;
   };
   m.innerHTML = `${orders.length ? orders.map(orderCard).join('') : `<div class="muted">${t('f_none')}</div>`}`;
@@ -85,7 +85,7 @@ export async function render(m) {
     for (const f of inp.files) {
       const mime = f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : '');
       if (!/^(application\/pdf|image\/png|image\/jpeg)$/.test(mime)) { e.textContent = (S.lang === 'ar' ? 'نوع غير مدعوم: ' : 'Type non pris en charge : ') + f.name; continue; }
-      if (f.size > 5 * 1024 * 1024) { e.textContent = (S.lang === 'ar' ? 'أكبر من 5 ميغابايت: ' : 'Plus de 5 Mo : ') + f.name; continue; }
+      if (f.size > 15 * 1024 * 1024) { e.textContent = (S.lang === 'ar' ? 'أكبر من 15 ميغابايت: ' : 'Plus de 15 Mo : ') + f.name; continue; }
       try {
         const data = await rd(f);
         const { error } = await sb.from('order_files').insert({ branch_id: S.profile.branch_id, order_id: inp.dataset.fup, name: f.name, mime, size_bytes: f.size, data });
