@@ -26,7 +26,7 @@ export async function render(m) {
   for (const o of orders) { const { error } = await sb.rpc('office_prepare', { p_order: o.id }); if (error) throw error; }
   const ids = orders.map(o => o.id);
   const isM = S.profile.role === 'manager', fBy = {};
-  if (isM && ids.length) { try { const fr = await sb.from('order_files').select('id,order_id,name,mime,size_bytes').in('order_id', ids).order('created_at'); (fr.data || []).forEach(f => (fBy[f.order_id] ||= []).push(f)); } catch (e) { /* الجدول غير جاهز */ } }
+  if (isM && ids.length) { try { const fr = await sb.from('order_print_files').select('id,order_id,name,mime,size_bytes').in('order_id', ids).order('created_at'); (fr.data || []).forEach(f => (fBy[f.order_id] ||= []).push(f)); } catch (e) { /* الجدول غير جاهز */ } }
   let its = ids.length ? (await sb.from('order_items').select('*').in('order_id', ids).order('line_no')).data || [] : [];
   // تعبئة تلقائية لما لم يُعبَّأ بعد
   for (const i of its) {
@@ -88,7 +88,7 @@ export async function render(m) {
       if (f.size > 15 * 1024 * 1024) { e.textContent = (S.lang === 'ar' ? 'أكبر من 15 ميغابايت: ' : 'Plus de 15 Mo : ') + f.name; continue; }
       try {
         const data = await rd(f);
-        const { error } = await sb.from('order_files').insert({ branch_id: S.profile.branch_id, order_id: inp.dataset.fup, name: f.name, mime, size_bytes: f.size, data });
+        const { error } = await sb.from('order_print_files').insert({ branch_id: S.profile.branch_id, order_id: inp.dataset.fup, name: f.name, mime, size_bytes: f.size, data });
         if (error) { e.textContent = t('err') + ': ' + error.message; return; }
       } catch (x) { e.textContent = String(x.message || x); return; }
     }
@@ -96,7 +96,7 @@ export async function render(m) {
   }));
   m.querySelectorAll('[data-fdel]').forEach(b => (b.onclick = async () => {
     if (!confirm(S.lang === 'ar' ? 'حذف هذا الملف؟' : 'Supprimer ce fichier ?')) return;
-    const { error } = await sb.from('order_files').delete().eq('id', b.dataset.fdel);
+    const { error } = await sb.from('order_print_files').delete().eq('id', b.dataset.fdel);
     if (error) return alert(t('err') + ': ' + error.message);
     render(m);
   }));
