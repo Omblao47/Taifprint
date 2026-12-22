@@ -104,7 +104,7 @@ export async function render(m) {
   m.querySelector('#msgm').onclick = () => msgDialog();
   m.querySelectorAll('[data-rgb]').forEach(b => (b.onclick = async () => {
     const item = it.find(x => x.id === b.dataset.rgb); if (!item) return;
-    try { const mod = await import(`./rgb2cmyk.js?v=${Date.now()}`); await mod.openCard(item, fBy[item.order_id] || [], pp); } catch (e) { console.error(e); showAlert(esc(String(e.message || e))); }
+    try { const mod = await import(`./rgbhand.js?v=${Date.now()}`); await mod.openRgb(item, fBy[item.order_id] || []); } catch (e) { console.error(e); showAlert(esc(String(e.message || e))); }
   }));
   m.querySelectorAll('details').forEach(d => (d.ontoggle = () => (d.open ? openSet.add(d.dataset.oid) : openSet.delete(d.dataset.oid))));
   m.querySelectorAll('[data-pv]').forEach(b => (b.onclick = () => { pView = b.dataset.pv; render(m); }));
