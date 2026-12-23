@@ -14,7 +14,7 @@ export async function render(m) {
   const bid = S.profile.branch_id, today = new Date().toISOString().slice(0, 10), hide = S.profile.role === 'production_manager';
   const R = await Promise.all([
     sb.from('orders').select('id,order_number,status,due_date,customer_id').eq('hidden', false).not('status', 'in', '(delivered,cancelled)').eq('released', true).order('due_date', { ascending: true, nullsFirst: false }),
-    sb.from('order_items').select('id,order_id,line_no,product_name,quantity,paper_item_id,pieces_per_sheet,paper,grammage,size,qty_pcs,sheets_count,sheet_w_cm,sheet_l_cm,piece_w_cm,piece_l_cm,finished_format,finishing_notes'),
+    sb.from('order_items').select('id,order_id,line_no,product_name,quantity,paper_item_id,pieces_per_sheet,paper,grammage,size,qty_pcs,sheets_count,sheet_w_cm,sheet_l_cm,piece_w_cm,piece_l_cm,finished_format,finishing_notes,pieces_per_format'),
     sb.from('order_item_stages').select('id,order_item_id,stage_id,sort_order,poste,status,machine_id,done_quantity,validated,notes,started_at,production_stages(code,name_ar,name_fr,is_office)'),
     sb.from('machines').select('id,name,active').order('code'),
     sb.from('workers').select('id,full_name,active').order('full_name'),
@@ -256,6 +256,9 @@ export async function render(m) {
   function edit(s, nOnly, finish) {
     const oi = it.find(x => x.id === s.order_item_id) || {};
     const isP = s.production_stages?.code === 'printing' && (s.poste || 1) === 1;
+    // الطباعة: يُدخل العامل عدد التيراج، وكل تيراج = (قطع في الفورمة) قطعة نهائية
+    const P = s.production_stages?.code === 'printing' && Number(oi.pieces_per_format) > 1 ? Math.floor(Number(oi.pieces_per_format)) : 1;
+    const initQ = P > 1 ? (Number(s.done_quantity) ? Math.round(Number(s.done_quantity) / P) : (finish && oi.quantity ? Math.ceil(Number(oi.quantity) / P) : '')) : (s.done_quantity || (finish ? oi.quantity || '' : '') || '');
     const cur = asBy[s.id] || [], sel = new Set(cur);
     const lwKey = 'lastw_' + (s.production_stages?.code || '');
     if (!nOnly && !cur.length) { try { JSON.parse(localStorage.getItem(lwKey) || '[]').forEach(id => { if (wk.some(w => w.id === id && w.active)) sel.add(id); }); } catch (e) {} }
@@ -266,10 +269,11 @@ export async function render(m) {
     <b>${esc(label(s))}</b>
     ${nOnly ? '<div id="e_w" hidden></div>' : `<small>${t('p_workers')}</small>
     <div id="e_w" style="display:flex;flex-wrap:wrap;gap:6px">${wk.filter(w => w.active || sel.has(w.id)).map(w => `<button type="button" class="chip ${sel.has(w.id) ? 'on' : ''}" data-w="${w.id}">${esc(w.full_name)}</button>`).join('')}</div>`}
-    <input id="e_q" type="number" inputmode="decimal" min="0" value="${s.done_quantity || (finish ? oi.quantity || '' : '') || ''}" placeholder="${t('p_qty')}" style="font-size:24px;font-weight:700;min-height:60px;text-align:center">
-    <div style="display:flex;flex-wrap:wrap;gap:8px">${[10, 50, 100, 500, 1000].map(n => `<button type="button" class="chip" data-add="${n}">+${n}</button>`).join('')}${oi.quantity ? `<button type="button" class="chip" id="e_all">${t('p_all')} ${oi.quantity}</button>` : ''}</div>
+    ${P > 1 ? `<small style="font-weight:700">🔁 ${S.lang === 'ar' ? `أدخل عدد التيراج (كل تيراج = ${P} قطعة)` : `Saisissez le nombre de tirages (1 tirage = ${P} pièces)`}</small>` : ''}
+    <input id="e_q" type="number" inputmode="decimal" min="0" value="${initQ}" placeholder="${t('p_qty')}" style="font-size:24px;font-weight:700;min-height:60px;text-align:center">
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${[10, 50, 100, 500, 1000].map(n => `<button type="button" class="chip" data-add="${n}">+${n}</button>`).join('')}${oi.quantity ? `<button type="button" class="chip" id="e_all">${t('p_all')} ${P > 1 ? Math.ceil(Number(oi.quantity) / P) : oi.quantity}</button>` : ''}</div>
     ${nOnly ? '<span id="e_d" hidden></span>' : `<button type="button" class="chip ${done ? 'on' : ''}" id="e_d">${t('p_done')}</button>`}
-    ${isP ? `<small>${S.lang === 'ar' ? 'الهدر (عدد القطع التالفة)' : 'Gâche (nombre de pièces)'}</small>
+    ${isP ? `<small>${P > 1 ? (S.lang === 'ar' ? 'الهدر (عدد التيراج التالف)' : 'Gâche (nombre de tirages)') : (S.lang === 'ar' ? 'الهدر (عدد القطع التالفة)' : 'Gâche (nombre de pièces)')}</small>
     <input id="e_wa" type="number" inputmode="numeric" min="0" step="1" placeholder="0" style="font-size:20px;min-height:52px;text-align:center">
     <div id="e_sh" class="muted" style="font-weight:700"></div>` : ''}
     <div class="err" id="e_e" role="alert"></div>
@@ -282,11 +286,11 @@ export async function render(m) {
     const q = x => o.querySelector(x);
     q('#e_c').onclick = close;
     o.querySelectorAll('[data-add]').forEach(b => (b.onclick = () => { q('#e_q').value = Number(q('#e_q').value || 0) + Number(b.dataset.add); }));
-    const upSh = () => { const el = q('#e_sh'); if (!el) return; const pps = Math.floor(Number(oi.pieces_per_sheet) || 0), n = Number(q('#e_q').value || 0) + Math.floor(Number(q('#e_wa').value || 0)); el.textContent = pps > 0 && n > 0 ? (S.lang === 'ar' ? `سيُنقص من المخزون: ${Math.ceil(n / pps)} ورقة` : `Sera déduit du stock : ${Math.ceil(n / pps)} feuilles`) : ''; };
+    const upSh = () => { const el = q('#e_sh'); if (!el) return; const pps = Math.floor(Number(oi.pieces_per_sheet) || 0), n = (Number(q('#e_q').value || 0) + Math.floor(Number(q('#e_wa').value || 0))) * P; el.textContent = pps > 0 && n > 0 ? (S.lang === 'ar' ? `سيُنقص من المخزون: ${Math.ceil(n / pps)} ورقة` : `Sera déduit du stock : ${Math.ceil(n / pps)} feuilles`) : ''; };
     ['#e_q', '#e_wa'].forEach(i => q(i) && q(i).addEventListener('input', upSh));
     o.querySelectorAll('[data-add],#e_all').forEach(b => b.addEventListener('click', upSh));
     upSh();
-    if (q('#e_all')) q('#e_all').onclick = () => { q('#e_q').value = oi.quantity; };
+    if (q('#e_all')) q('#e_all').onclick = () => { q('#e_q').value = P > 1 ? Math.ceil(Number(oi.quantity) / P) : oi.quantity; };
     if (nOnly || sel.size) setTimeout(() => { try { q('#e_q').focus(); q('#e_q').select(); } catch (e) {} }, 50);
     q('#e_w').onclick = e => { const b = e.target.closest('[data-w]'); if (!b) return; sel.has(b.dataset.w) ? sel.delete(b.dataset.w) : sel.add(b.dataset.w); b.classList.toggle('on'); };
     q('#e_d').onclick = e => { done = !done; e.target.classList.toggle('on', done); };
@@ -300,12 +304,12 @@ export async function render(m) {
       const err = x => (q('#e_e').textContent = x);
       const btn = q('#e_s'); btn.disabled = true;
       try {
-        const qn = Number(q('#e_q').value || 0), now = new Date().toISOString();
+        const qn = Number(q('#e_q').value || 0) * P, now = new Date().toISOString();
         const full = qn > 0 && Number(oi.quantity) > 0 && qn >= Number(oi.quantity);
         const status = full ? 'completed' : nOnly ? (s.status === 'pending' && qn > 0 ? 'in_progress' : s.status) : done ? 'completed' : (qn > 0 || sel.size ? 'in_progress' : (s.status === 'completed' ? 'in_progress' : s.status));
         let pick = null;
         if (isP) {
-          const wastePcs = Math.max(0, Math.floor(Number(q('#e_wa').value || 0)));
+          const wastePcs = Math.max(0, Math.floor(Number(q('#e_wa').value || 0))) * P;
           let rs = await resolvePaper(oi);
           if (rs && rs.choices) {
             const ch = await chooseSheet(rs.choices, oi);
