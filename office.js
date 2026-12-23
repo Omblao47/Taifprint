@@ -49,6 +49,7 @@ export async function render(m) {
     <div data-sizes class="f"></div>
     <div class="grid"><label><small>${t('f_sw')}</small><input data-k="sw" type="number" inputmode="decimal" step="any" min="0" value="${i.sheet_w_cm ?? ''}"></label><label><small>${t('f_sl')}</small><input data-k="sl" type="number" inputmode="decimal" step="any" min="0" value="${i.sheet_l_cm ?? ''}"></label></div>
     <div class="grid"><label><small>${t('f_pw')}</small><input data-k="pw" type="number" inputmode="decimal" step="any" min="0" value="${i.piece_w_cm ?? ''}"></label><label><small>${t('f_pl')}</small><input data-k="pl" type="number" inputmode="decimal" step="any" min="0" value="${i.piece_l_cm ?? ''}"></label></div>
+    <div class="grid"><label><small>${S.lang === 'ar' ? 'فورمات في الورقة الكبيرة' : 'Formats par grande feuille'}</small><input data-k="fmt" type="number" inputmode="numeric" min="1" step="1" placeholder="4" value="${Number(i.pieces_per_format) > 1 && Number(i.pieces_per_sheet) > 0 && Number(i.pieces_per_sheet) % Number(i.pieces_per_format) === 0 ? Number(i.pieces_per_sheet) / Number(i.pieces_per_format) : ''}"></label><label><small>${S.lang === 'ar' ? 'قطع في الفورمة (تيراج واحد)' : 'Pièces par format (1 tirage)'}</small><input data-k="ppf" type="number" inputmode="numeric" min="1" step="1" placeholder="10" value="${Number(i.pieces_per_format) > 1 ? Number(i.pieces_per_format) : ''}"></label></div>
     <div class="grid"><label><small>${t('f_pps')}</small><input data-k="pps" type="number" inputmode="numeric" min="1" step="1" value="${i.pieces_per_sheet ?? ''}"></label><button class="btn out" data-calc="${i.id}" style="align-self:end">${t('f_calc')}</button></div>
     <div data-res class="muted">${resLine(i, Number(i.sheet_w_cm), Number(i.sheet_l_cm), Number(i.piece_w_cm), Number(i.piece_l_cm), Number(i.pieces_per_sheet), i.quantity)}</div><div class="err" data-e role="alert"></div>
     <button class="btn" data-fs="${i.id}">${t('f_save')}</button></div>`;
@@ -110,6 +111,17 @@ export async function render(m) {
     render(m);
   }));
   const val = (c, k) => c.querySelector(`[data-k=${k}]`);
+  // فورمات × قطع الفورمة = القطع في الورقة الكبيرة (يُحسب تلقائياً)
+  m.querySelectorAll('[data-item]').forEach(c => {
+    const upd = () => {
+      const f = Number(c.querySelector('[data-k=fmt]').value), p = Number(c.querySelector('[data-k=ppf]').value);
+      if (!(f > 0 && p > 0)) return;
+      const tot = Math.floor(f) * Math.floor(p), i = its.find(x => x.id === c.dataset.item);
+      c.querySelector('[data-k=pps]').value = tot;
+      c.querySelector('[data-res]').textContent = resLine(i, Number(c.querySelector('[data-k=sw]').value), Number(c.querySelector('[data-k=sl]').value), Number(c.querySelector('[data-k=pw]').value), Number(c.querySelector('[data-k=pl]').value), tot, Number(i.quantity));
+    };
+    ['fmt', 'ppf'].forEach(k => (c.querySelector(`[data-k=${k}]`).oninput = upd));
+  });
   const num = (c, k) => (val(c, k).value === '' ? null : Number(val(c, k).value));
 
   // ===== اختيار الورق من المخزون: النوع ← الوزن ← المقاسات (الأقل هدراً أولاً) =====
@@ -189,7 +201,7 @@ export async function render(m) {
     const c = b.closest('[data-item]'), e = c.querySelector('[data-e]'), i = its.find(x => x.id === b.dataset.fs);
     const sw = num(c, 'sw'), sl = num(c, 'sl');
     const found = sw > 0 && sl > 0 ? findPaperBySheet(i.paper, i.grammage, ctx.papers, sw, sl) : null;
-    const upd = { sheet_w_cm: sw, sheet_l_cm: sl, piece_w_cm: num(c, 'pw'), piece_l_cm: num(c, 'pl'), pieces_per_sheet: num(c, 'pps') === null ? null : Math.floor(num(c, 'pps')), paper_item_id: (() => { const ch = ctx.papers.find(x => x.id === c.dataset.pid); return ch && Number(ch.width_cm) === sw && Number(ch.length_cm) === sl ? ch.id : (found ? found.id : i.paper_item_id || null); })() };
+    const upd = { sheet_w_cm: sw, sheet_l_cm: sl, piece_w_cm: num(c, 'pw'), piece_l_cm: num(c, 'pl'), pieces_per_sheet: num(c, 'pps') === null ? null : Math.floor(num(c, 'pps')), pieces_per_format: Math.max(1, Math.floor(num(c, 'ppf') || 1)), paper_item_id: (() => { const ch = ctx.papers.find(x => x.id === c.dataset.pid); return ch && Number(ch.width_cm) === sw && Number(ch.length_cm) === sl ? ch.id : (found ? found.id : i.paper_item_id || null); })() };
     const { error } = await sb.from('order_items').update(upd).eq('id', b.dataset.fs);
     e.textContent = error ? t('err') + ': ' + error.message : t('f_saved');
     if (!error) c.querySelector('[data-res]').textContent = resLine(i, sw, sl, num(c, 'pw'), num(c, 'pl'), num(c, 'pps'), Number(i.quantity));
