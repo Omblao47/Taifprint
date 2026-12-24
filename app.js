@@ -1,9 +1,10 @@
 // رقم النسخة: ارفعه عند كل تحديث للملفات ليصل التغيير إلى الجميع
-const APP_VER = '20261223b';
+const APP_VER = '20261224a';
 const CHIEF = window.TAIF_MODE === 'chief';
 // مسؤول الإنتاج: الرئيسية + الإنتاج + المخزون (بدون الطلبات)
 const navOf = role => (role === 'production_manager' ? ['home', 'production', 'stock'] : NAV[role]);
 import { sb, S, t, $, esc, NAV, ic } from './core.js';
+import('./anim.js?v=' + APP_VER).catch(() => {});
 
 function applyLang() {
   document.documentElement.lang = S.lang;
