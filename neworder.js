@@ -1,7 +1,7 @@
 import { sb, S, t, $, esc, addText } from './core.js';
 import { prepOrderItems } from './autoprep.js';
 addText({
-ar:{n_item:'منتج',n_rm:'حذف',n_pt:'نوع الطباعة',n_prod:'التسمية (Désignation) مثال: Flyer',n_size:'المقاس (Format)',n_qty:'الكمية للسحب (QNT tirage)',n_qp:'عدد القطع (QNT pcs)',n_pps:'عدد القطع في الورقة (اختياري، يُحسب تلقائياً)',n_av:'موجود ✓',n_na:'غير موجود',n_dieq:'فورم ديكوب',n_pltq:'الألواح CTP',n_paper:'نوع الورق (Type)',n_gr:'الوزن (Grammage)',n_price:'سعر الوحدة (اختياري)',n_die:'رقم قالب القص',n_dieimg:'صورة القالب',n_design:'ملف التصميم (PDF أو صورة)',n_fnote:'ملاحظات المنتج',n_cust:'اختر الزبون',n_oimg:'صورة الطلبية',n_add:'إضافة منتج آخر',n_pick:'التسليم في المحل',n_home:'توصيل',n_total:'المبلغ الكلي',n_ecust:'اختر الزبون أولاً',n_eitem:'اكتب التسمية والكمية لكل منتج',n_edep:'العربون أكبر من المبلغ الكلي',n_ds:'التصميم',n_in:'داخل المطبعة',n_out:'خارج المطبعة',n_od:'تاريخ الطلب',n_desig:'تسمية الطلبية (اختياري)',n_nf:'عدد الأوراق',n_ff:'المقاس النهائي (Format fini)',n_pk:'التغليف بواسطة',n_rem:'ملاحظات (Remarque)',n_g_impression:'الطباعة (Impression)',n_g_plates:'الألواح (Plaques)',n_g_lamination:'التغليف الحراري (Pelliculage)',n_g_finishing:'التشطيب (Façonnage)',n_g_others:'أخرى (Autres)'},
+ar:{n_item:'منتج',n_rm:'حذف',n_pt:'نوع الطباعة',n_prod:'التسمية (Désignation) مثال: Flyer',n_size:'المقاس (Format)',n_qty:'الكمية للسحب (QNT tirage)',n_qp:'عدد القطع (QNT pcs)',n_pps:'عدد القطع في الورقة (Pièces par feuille)',n_av:'موجود ✓',n_na:'غير موجود',n_dieq:'فورم ديكوب',n_pltq:'الألواح CTP',n_paper:'نوع الورق (Type)',n_gr:'الوزن (Grammage)',n_price:'سعر الوحدة (اختياري)',n_die:'رقم قالب القص',n_dieimg:'صورة القالب',n_design:'ملف التصميم (PDF أو صورة)',n_fnote:'ملاحظات المنتج',n_cust:'اختر الزبون',n_oimg:'صورة الطلبية',n_add:'إضافة منتج آخر',n_pick:'التسليم في المحل',n_home:'توصيل',n_total:'المبلغ الكلي',n_ecust:'اختر الزبون أولاً',n_eitem:'اكتب التسمية والكمية لكل منتج',n_edep:'العربون أكبر من المبلغ الكلي',n_ds:'التصميم',n_in:'داخل المطبعة',n_out:'خارج المطبعة',n_od:'تاريخ الطلب',n_desig:'تسمية الطلبية (اختياري)',n_nf:'عدد الأوراق',n_ff:'المقاس النهائي (Format fini)',n_pk:'التغليف بواسطة',n_rem:'ملاحظات (Remarque)',n_g_impression:'الطباعة (Impression)',n_g_plates:'الألواح (Plaques)',n_g_lamination:'التغليف الحراري (Pelliculage)',n_g_finishing:'التشطيب (Façonnage)',n_g_others:'أخرى (Autres)'},
 fr:{n_item:'Produit',n_pps:'Pièces par feuille (facultatif)',n_av:'Disponible ✓',n_na:'Non disponible',n_dieq:'Moule de découpe',n_pltq:'Plaques CTP',n_rm:'Supprimer',n_pt:'Type d’impression',n_prod:'Désignation (ex. Flyer)',n_size:'Format',n_qty:'QNT tirage',n_qp:'QNT pcs',n_paper:'Papier (type)',n_gr:'Grammage',n_price:'Prix unitaire (facultatif)',n_die:'N° du moule de découpe',n_dieimg:'Photo du moule',n_design:'Fichier de design (PDF ou image)',n_fnote:'Notes du produit',n_cust:'Choisir le client',n_oimg:'Photo de la commande',n_add:'Ajouter un produit',n_pick:'Retrait en magasin',n_home:'Livraison',n_total:'Montant total',n_ecust:'Choisissez d’abord le client',n_eitem:'Indiquez désignation et quantité',n_edep:'L’acompte dépasse le total',n_ds:'Design',n_in:'Dans l’imprimerie',n_out:'À l’extérieur',n_od:'Date de commande',n_desig:'Désignation de la commande (facultatif)',n_nf:'Nbr feuilles',n_ff:'Format fini',n_pk:'Emballage par',n_rem:'Remarque',n_g_impression:'Impression',n_g_plates:'Préparation des plaques',n_g_lamination:'Pelliculage',n_g_finishing:'Façonnage',n_g_others:'Autres'}});
 
 addText({
@@ -33,25 +33,29 @@ export async function render(m, back) {
   const ptypes = Object.keys(PP).sort();
   const gsOf = n => [...(PP[n] || [])].sort((a, b) => a - b);
   // سجل الطلبيات السابقة: لملء المنتج تلقائياً حسب الزبون واسم المنتج
-  let hist = [], dies = [];
-  try {
-    const [ho, hi] = await Promise.all([
-      sb.from('orders').select('id,customer_id').order('created_at', { ascending: false }).limit(1000),
-      sb.from('order_items').select('*').order('created_at', { ascending: false }).limit(1500)
-    ]);
-    const cOf = Object.fromEntries((ho.data || []).map(o => [o.id, o.customer_id]));
-    const rows = (hi.data || []).filter(x => cOf[x.order_id]);
-    const ids = rows.map(x => x.id);
-    const fr = ids.length ? (await sb.from('order_item_finishing').select('order_item_id,finishing_option_id').in('order_item_id', ids.slice(0, 600))).data || [] : [];
-    const seen = new Set();
-    for (const r of rows) {
-      const k = cOf[r.order_id] + '|' + String(r.product_name || '').trim().toLowerCase();
-      if (seen.has(k)) continue;
-      seen.add(k);
-      hist.push({ ...r, cust: cOf[r.order_id], fins: fr.filter(f => f.order_item_id === r.id).map(f => f.finishing_option_id) });
-    }
-    dies = [...new Set(rows.map(r => String(r.die_number || '').trim()).filter(Boolean))].sort();
-  } catch (e) { console.warn('hist', e); }
+  let hist = [], dies = [], histFor = null;
+  // يُحمَّل السجل عند اختيار الزبون فقط (أخفّ بكثير)، وأرقام القوالب في الخلفية
+  const loadHist = async cid => {
+    if (histFor === cid) return;
+    histFor = cid; hist = [];
+    try {
+      const ho = await sb.from('orders').select('id').eq('customer_id', cid).order('created_at', { ascending: false }).limit(25);
+      const oids = (ho.data || []).map(o => o.id);
+      if (!oids.length) return;
+      const hi = await sb.from('order_items').select('id,order_id,product_name,paper,grammage,size,finished_format,die_number,packaging_by,print_type_id,finishing_notes,created_at').in('order_id', oids).order('created_at', { ascending: false }).limit(60);
+      const rows = hi.data || [];
+      const ids = rows.map(x => x.id);
+      const fr = ids.length ? (await sb.from('order_item_finishing').select('order_item_id,finishing_option_id').in('order_item_id', ids)).data || [] : [];
+      const seen = new Set();
+      for (const r of rows) {
+        const k = String(r.product_name || '').trim().toLowerCase();
+        if (seen.has(k)) continue;
+        seen.add(k);
+        hist.push({ ...r, cust: cid, fins: fr.filter(f => f.order_item_id === r.id).map(f => f.finishing_option_id) });
+      }
+    } catch (e) { console.warn('hist', e); }
+  };
+  sb.from('order_items').select('die_number').not('die_number', 'is', null).limit(400).then(r => { dies = [...new Set((r.data || []).map(x => String(x.die_number).trim()).filter(Boolean))].sort(); const dl = document.getElementById('dl_die'); if (dl) dl.innerHTML = dies.map(d => `<option value="${esc(d)}"></option>`).join(''); }).catch(() => {});
   const FKEY = 'taif_neworder_hidden';
   const hiddenKeys = () => { try { return JSON.parse(localStorage.getItem(FKEY) || '[]'); } catch (e) { return []; } };
   if (cu.error || pt.error || fo.error || ps.error) throw (ps.error || cu.error || pt.error || fo.error);
@@ -71,8 +75,8 @@ export async function render(m, back) {
   ${inp('pn', 'n_prod', 'autocomplete="off"')}<div data-ps class="f"></div>
   <div class="grid"><select name="pp" data-f="pp" aria-label="${t('n_paper')}"><option value="">${t('n_paper')}</option>${ptypes.map(n => `<option>${esc(n)}</option>`).join('')}</select><select name="gr" data-f="gr" aria-label="${t('n_gr')}"><option value="">${t('n_gr')}</option></select></div>
   <div class="grid">${inp('sz', 'n_size')}${inp('qt', 'n_qty', 'type="number" inputmode="numeric" min="1"')}</div>
-  ${inp('qp', 'n_qp', 'type="number" inputmode="numeric" min="0"')}
   ${inp('ps', 'n_pps', 'type="number" inputmode="numeric" min="1"')}
+  ${inp('qp', 'n_qp', 'type="number" inputmode="numeric" min="0"')}
   ${GROUPS.map(group).join('')}
   <div data-avbox class="f"><label data-avl="die" hidden><small>${t('n_dieq')}</small><select name="av_die"><option value="pending">${t('n_na')}</option><option value="completed">${t('n_av')}</option></select></label><label data-avl="plt" hidden><small>${t('n_pltq')}</small><select name="av_plt"><option value="pending">${t('n_na')}</option><option value="completed">${t('n_av')}</option></select></label></div>
   <div class="grid">${inp('nf', 'n_nf', 'type="number" inputmode="numeric" min="0"')}${inp('ff', 'n_ff')}</div>
@@ -85,7 +89,7 @@ export async function render(m, back) {
 
   m.innerHTML = `<style>.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 12px;min-height:40px;cursor:pointer}.chip.on{background:#E8EEFA;border-color:var(--navy);color:var(--navy);font-weight:700}</style>
   <h2>${t('o_new')}</h2><div class="f">
-  <datalist id="dl_die">${dies.map(d => `<option value="${esc(d)}"></option>`).join('')}</datalist>
+  <datalist id="dl_die"></datalist>
   <div class="f"><input id="cq" placeholder="${t('n_cq')}" autocomplete="off" style="font-size:18px;min-height:56px"><input id="cu" type="hidden"><div id="cr" class="f"></div></div>
   <button type="button" class="btn out" id="cfg" style="min-height:44px">⚙ ${t('n_cfg')}</button>
   <input id="ds2" data-f="ds2" placeholder="${t('n_desig')}">
@@ -109,7 +113,7 @@ export async function render(m, back) {
     if (!q) { cuBox.innerHTML = ''; return; }
     const l = cu.data.filter(c => `${c.name} ${c.customer_code || ''} ${c.phone || ''}`.toLowerCase().includes(q)).slice(0, 8);
     cuBox.innerHTML = l.map(c => `<button type="button" class="btn out" data-cu="${c.id}" style="min-height:52px;text-align:start">${esc(c.name)} <small>· ${esc(c.customer_code || '')}${c.phone ? ' · ' + esc(c.phone) : ''}</small></button>`).join('') || `<div class="muted">${t('n_nocu')}</div>`;
-    cuBox.querySelectorAll('[data-cu]').forEach(b => (b.onclick = () => { const c = cu.data.find(x => x.id === b.dataset.cu); cuIn.value = c.name; cuId.value = c.id; cuBox.innerHTML = ''; }));
+    cuBox.querySelectorAll('[data-cu]').forEach(b => (b.onclick = () => { const c = cu.data.find(x => x.id === b.dataset.cu); cuIn.value = c.name; cuId.value = c.id; cuBox.innerHTML = ''; loadHist(c.id); }));
   };
   cuIn.oninput = showCu;
 
@@ -164,7 +168,13 @@ export async function render(m, back) {
     $('#tot').value = s || '';
   };
   $('#tot').oninput = () => (manual = true);
-  $('#its').oninput = calc;
+  const syncQp = c => {
+    const qp = c.querySelector('[name=qp]'), n = Number(v(c, 'qt')) || 0, p = Math.floor(Number(v(c, 'ps')) || 0);
+    if (!qp) return;
+    if (p > 0 && n > 0) { qp.value = n * p; qp.readOnly = true; qp.style.background = '#EEF1F6'; }
+    else { if (qp.readOnly) qp.value = ''; qp.readOnly = false; qp.style.background = ''; }
+  };
+  $('#its').oninput = e => { const c = e.target.closest('.it'); if (c && (e.target.name === 'qt' || e.target.name === 'ps')) syncQp(c); calc(); };
   $('#its').onclick = e => {
     const f = e.target.closest('[data-fin]');
     if (f) {
@@ -207,7 +217,7 @@ export async function render(m, back) {
     for (const [i, c] of cards.entries()) {
       const q = Number(v(c, 'qt'));
       if (!v(c, 'pn').trim() || !(q > 0)) return err(t('n_eitem'));
-      rows.push({ branch_id: bid, line_no: i + 1, print_type_id: v(c, 'pt') || null, product_name: v(c, 'pn').trim(), paper: txt(v(c, 'pp')), grammage: txt(v(c, 'gr')), size: txt(v(c, 'sz')), quantity: q, qty_pcs: num(v(c, 'qp')), pieces_per_sheet: num(v(c, 'ps')) === null ? null : Math.floor(num(v(c, 'ps'))), sheets_count: num(v(c, 'nf')), finished_format: txt(v(c, 'ff')), packaging_by: txt(v(c, 'pk')), unit_price: num(v(c, 'pr')), die_number: txt(v(c, 'dn')), finishing_notes: txt(v(c, 'fn')) });
+      rows.push({ branch_id: bid, line_no: i + 1, print_type_id: v(c, 'pt') || null, product_name: v(c, 'pn').trim(), paper: txt(v(c, 'pp')), grammage: txt(v(c, 'gr')), size: txt(v(c, 'sz')), quantity: q, qty_pcs: num(v(c, 'qp')), pieces_per_sheet: num(v(c, 'ps')) === null ? null : Math.floor(num(v(c, 'ps'))), pieces_per_format: num(v(c, 'ps')) > 0 ? Math.floor(num(v(c, 'ps'))) : 1, sheets_count: num(v(c, 'nf')), finished_format: txt(v(c, 'ff')), packaging_by: txt(v(c, 'pk')), unit_price: num(v(c, 'pr')), die_number: txt(v(c, 'dn')), finishing_notes: txt(v(c, 'fn')) });
     }
     const total = Number($('#tot').value || 0), dep = Number($('#dep').value || 0);
     if (dep > total) return err(t('n_edep'));
