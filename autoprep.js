@@ -67,17 +67,8 @@ export async function prepItem(item, ctx) {
     const c = matchPapers(item.paper, item.grammage, ctx.papers);
     const rem = c.filter(isRemnant), main = c.filter(x => !isRemnant(x));
     let pick = null;
-    // الأولوية للفائض إن كان يلبي النوع والوزن والمقاس والكمية كاملة
-    if (pw > 0 && pl > 0 && item.quantity > 0) {
-      for (const r of rem) {
-        if (!(Number(r.sheets_on_hand) > 0)) continue;
-        try {
-          const b = await calcPieces({ w: Number(r.width_cm), l: Number(r.length_cm) }, { w: Number(pw), l: Number(pl) }, Number(item.quantity), ctx.params);
-          if (b && b.pieces_per_sheet > 0 && Math.ceil(item.quantity / b.pieces_per_sheet) <= Number(r.sheets_on_hand)) { pick = r; break; }
-        } catch (e) { console.warn('remnant calc', e); }
-      }
-    }
-    if (!pick && main.length === 1) pick = main[0];
+    // لا اختيار تلقائي بين عدة مقاسات: المكتب يقترح والمستخدم يختار
+    if (!pick && main.length === 1 && !rem.length) pick = main[0];
     if (pick) { sw = upd.sheet_w_cm = Number(pick.width_cm); sl = upd.sheet_l_cm = Number(pick.length_cm); upd.paper_item_id = pick.id; }
   }
   if (sw > 0 && sl > 0 && !item.paper_item_id && !upd.paper_item_id) {
@@ -87,7 +78,7 @@ export async function prepItem(item, ctx) {
   if (!item.pieces_per_sheet && sw > 0 && sl > 0 && pw > 0 && pl > 0 && item.quantity > 0) {
     try {
       const best = await calcPieces({ w: Number(sw), l: Number(sl) }, { w: Number(pw), l: Number(pl) }, Number(item.quantity), ctx.params);
-      if (best && best.pieces_per_sheet > 0) upd.pieces_per_sheet = best.pieces_per_sheet;
+      if (best && best.pieces_per_sheet > 0) upd.pieces_per_sheet = best.pieces_per_sheet * (Number(item.pieces_per_format) > 1 ? Math.floor(Number(item.pieces_per_format)) : 1);
     } catch (e) { console.warn('auto calc failed', e); }
   }
   return upd;
