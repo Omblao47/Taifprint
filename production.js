@@ -123,6 +123,15 @@ export async function render(m) {
   m.querySelectorAll('[data-nedit]').forEach(b => (b.onclick = () => edit(stById[b.dataset.nedit], true)));
 
   // الورق يُحدَّد مرة واحدة في المكتب؛ هنا يُستنتج تلقائياً
+  // القطع في الورقة الكبيرة = فورمات × قطع الفورمة؛ إن كان المحفوظ ناقصاً/خاطئاً تُحسب الفورمات من المقاسات
+  const fixPps = oi => {
+    const ppf = Math.floor(Number(oi.pieces_per_format) || 0); let pps = Math.floor(Number(oi.pieces_per_sheet) || 0);
+    if (ppf > 1 && (pps <= ppf || pps % ppf)) {
+      const sw = Number(oi.sheet_w_cm), sl = Number(oi.sheet_l_cm), pw = Number(oi.piece_w_cm), pl = Number(oi.piece_l_cm), e = 1e-9;
+      if (sw > 0 && sl > 0 && pw > 0 && pl > 0) { const f = Math.max(Math.floor(sw / pw + e) * Math.floor(sl / pl + e), Math.floor(sw / pl + e) * Math.floor(sl / pw + e)); if (f > 0) pps = f * ppf; }
+    }
+    return pps;
+  };
   async function resolvePaper(oi) {
     try {
       let item = oi.paper_item_id || '';
@@ -146,7 +155,7 @@ export async function render(m) {
           }
         }
       }
-      let pps = Math.floor(Number(oi.pieces_per_sheet) || 0);
+      let pps = fixPps(oi);
       if (item && !pps) {
         const paper = pp.find(x => x.id === item);
         const ps = oi.piece_w_cm > 0 && oi.piece_l_cm > 0 ? { w: Number(oi.piece_w_cm), l: Number(oi.piece_l_cm) } : parseSize(oi.size);
@@ -286,7 +295,7 @@ export async function render(m) {
     const q = x => o.querySelector(x);
     q('#e_c').onclick = close;
     o.querySelectorAll('[data-add]').forEach(b => (b.onclick = () => { q('#e_q').value = Number(q('#e_q').value || 0) + Number(b.dataset.add); }));
-    const upSh = () => { const el = q('#e_sh'); if (!el) return; const pps = Math.floor(Number(oi.pieces_per_sheet) || 0), n = (Number(q('#e_q').value || 0) + Math.floor(Number(q('#e_wa').value || 0))) * P; el.textContent = pps > 0 && n > 0 ? (S.lang === 'ar' ? `سيُنقص من المخزون: ${Math.ceil(n / pps)} ورقة` : `Sera déduit du stock : ${Math.ceil(n / pps)} feuilles`) : ''; };
+    const upSh = () => { const el = q('#e_sh'); if (!el) return; const pps = fixPps(oi), n = (Number(q('#e_q').value || 0) + Math.floor(Number(q('#e_wa').value || 0))) * P; el.textContent = pps > 0 && n > 0 ? (S.lang === 'ar' ? `سيُنقص من المخزون: ${Math.ceil(n / pps)} ورقة` : `Sera déduit du stock : ${Math.ceil(n / pps)} feuilles`) : ''; };
     ['#e_q', '#e_wa'].forEach(i => q(i) && q(i).addEventListener('input', upSh));
     o.querySelectorAll('[data-add],#e_all').forEach(b => b.addEventListener('click', upSh));
     upSh();
