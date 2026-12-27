@@ -217,7 +217,7 @@ export async function render(m, back) {
     for (const [i, c] of cards.entries()) {
       const q = Number(v(c, 'qt'));
       if (!v(c, 'pn').trim() || !(q > 0)) return err(t('n_eitem'));
-      rows.push({ branch_id: bid, line_no: i + 1, print_type_id: v(c, 'pt') || null, product_name: v(c, 'pn').trim(), paper: txt(v(c, 'pp')), grammage: txt(v(c, 'gr')), size: txt(v(c, 'sz')), quantity: q, qty_pcs: num(v(c, 'qp')), pieces_per_sheet: num(v(c, 'ps')) === null ? null : Math.floor(num(v(c, 'ps'))), pieces_per_format: num(v(c, 'ps')) > 0 ? Math.floor(num(v(c, 'ps'))) : 1, sheets_count: num(v(c, 'nf')), finished_format: txt(v(c, 'ff')), packaging_by: txt(v(c, 'pk')), unit_price: num(v(c, 'pr')), die_number: txt(v(c, 'dn')), finishing_notes: txt(v(c, 'fn')) });
+      rows.push({ branch_id: bid, line_no: i + 1, print_type_id: v(c, 'pt') || null, product_name: v(c, 'pn').trim(), paper: txt(v(c, 'pp')), grammage: txt(v(c, 'gr')), size: txt(v(c, 'sz')), quantity: q, qty_pcs: num(v(c, 'qp')), pieces_per_format: num(v(c, 'ps')) > 0 ? Math.floor(num(v(c, 'ps'))) : 1, sheets_count: num(v(c, 'nf')), finished_format: txt(v(c, 'ff')), packaging_by: txt(v(c, 'pk')), unit_price: num(v(c, 'pr')), die_number: txt(v(c, 'dn')), finishing_notes: txt(v(c, 'fn')) });
     }
     const total = Number($('#tot').value || 0), dep = Number($('#dep').value || 0);
     if (dep > total) return err(t('n_edep'));
