@@ -124,6 +124,7 @@ export async function render(m) {
 
   // الورق يُحدَّد مرة واحدة في المكتب؛ هنا يُستنتج تلقائياً
   // القطع في الورقة الكبيرة = فورمات × قطع الفورمة؛ إن كان المحفوظ ناقصاً/خاطئاً تُحسب الفورمات من المقاسات
+  const kOf = oi => (Number(oi.pieces_per_format) > 1 ? Math.floor(Number(oi.pieces_per_format)) : 1); // قطع الفورمة
   const fixPps = oi => {
     const ppf = Math.floor(Number(oi.pieces_per_format) || 0); let pps = Math.floor(Number(oi.pieces_per_sheet) || 0);
     if (ppf > 1 && (pps <= ppf || pps % ppf)) {
@@ -148,7 +149,7 @@ export async function render(m) {
             for (const p of c) {
               const b = await calcPieces({ w: Number(p.width_cm), l: Number(p.length_cm) }, ps0, Number(oi.quantity || 1), ctx0.params);
               if (!b || !(b.pieces_per_sheet > 0)) continue;
-              list.push({ p, pps: b.pieces_per_sheet, waste: 100 * (1 - b.pieces_per_sheet * ps0.w * ps0.l / (Number(p.width_cm) * Number(p.length_cm))) });
+              list.push({ p, pps: b.pieces_per_sheet * kOf(oi), waste: 100 * (1 - b.pieces_per_sheet * ps0.w * ps0.l / (Number(p.width_cm) * Number(p.length_cm))) });
             }
             list.sort((x, y) => (Number(y.p.sheets_on_hand) > 0) - (Number(x.p.sheets_on_hand) > 0) || x.waste - y.waste);
             if (list.length) return { choices: list };
@@ -159,7 +160,7 @@ export async function render(m) {
       if (item && !pps) {
         const paper = pp.find(x => x.id === item);
         const ps = oi.piece_w_cm > 0 && oi.piece_l_cm > 0 ? { w: Number(oi.piece_w_cm), l: Number(oi.piece_l_cm) } : parseSize(oi.size);
-        if (paper && ps) { const ctx = await loadCtx(); const b = await calcPieces({ w: Number(paper.width_cm), l: Number(paper.length_cm) }, ps, Number(oi.quantity || 1), ctx.params); pps = b ? b.pieces_per_sheet : 0; }
+        if (paper && ps) { const ctx = await loadCtx(); const b = await calcPieces({ w: Number(paper.width_cm), l: Number(paper.length_cm) }, ps, Number(oi.quantity || 1), ctx.params); pps = b ? b.pieces_per_sheet * kOf(oi) : 0; }
       }
       return item && pps > 0 ? { item, pps } : null;
     } catch (e) { console.warn('resolvePaper', e); return null; }
@@ -351,7 +352,7 @@ export async function render(m) {
           const d = rr.error ? {} : (rr.data || {});
           if (d.deducted > 0) note += `${t('p_ded')}: ${d.deducted}`;
           if (d.short > 0) note += `${note ? '<br>' : ''}${t('p_short')} ${d.short} ${t('p_sh')}`;
-          const ad = pick ? await addRemnants(s, oi, pick.item, pick.pps) : null;
+          const ad = pick ? await addRemnants(s, oi, pick.item, Math.max(1, Math.round(pick.pps / kOf(oi)))) : null;
           if (ad) note += `${note ? '<br>' : ''}${ad.msg ? '♻ ' + ad.msg : '♻ ' + t('p_rem') + ': ' + (ad.items || []).map(x => `${x.w}×${x.l} (${x.qty})`).join('، ')}`;
           if (pick) note = { text: note, red: d.short > 0 };
         }
