@@ -1,10 +1,11 @@
 // رقم النسخة: ارفعه عند كل تحديث للملفات ليصل التغيير إلى الجميع
-const APP_VER = '20261227a';
+const APP_VER = '20261227b';
 const CHIEF = window.TAIF_MODE === 'chief';
 // مسؤول الإنتاج: الرئيسية + الإنتاج + المخزون (بدون الطلبات)
 const navOf = role => (role === 'production_manager' ? ['home', 'production', 'stock'] : NAV[role]);
 import { sb, S, t, $, esc, NAV, ic } from './core.js';
 import('./anim.js?v=' + APP_VER).catch(() => {});
+{ const sp = document.createElement('style'); sp.textContent = '@media (min-width:900px){main{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}}'; document.head.appendChild(sp); }
 
 function applyLang() {
   document.documentElement.lang = S.lang;
