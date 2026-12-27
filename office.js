@@ -6,10 +6,11 @@ fr:{f_none:'Aucune commande au bureau',f_pending:'Non commencée',f_in_progress:
 
 // الهدر الحقيقي = المساحة غير المستعملة من الورقة الكبيرة (بما فيها الفائض القابل لإعادة الاستعمال)
 const wasteOf = (sw, sl, pw, pl, pps) => (sw > 0 && sl > 0 && pw > 0 && pl > 0 && pps > 0 ? Math.max(0, 100 * (1 - (pps * pw * pl) / (sw * sl))) : null);
-const resLine = (i, sw, sl, pw, pl, pps, q) => {
+const resLine = (i, sw, sl, pw, pl, pps, q, fm) => {
   if (!(pps > 0)) return '';
-  const w = wasteOf(sw, sl, pw, pl, pps);
-  return `${t('f_res')}: ${pps} · ${t('f_sheets')}: ${Math.ceil(q / pps)}${w == null ? '' : ` · ${t('f_waste')}: ${w.toFixed(1)}%${w > 20 ? ' ' + t('f_warn20') : ''}`}`;
+  const d = fm > 0 ? fm : pps; // الأوراق = كمية السحب ÷ الفورمات في الورقة الكبيرة
+  const w = wasteOf(sw, sl, pw, pl, d);
+  return `${t('f_res')}: ${pps} · ${t('f_sheets')}: ${Math.ceil(q / d)}${w == null ? '' : ` · ${t('f_waste')}: ${w.toFixed(1)}%${w > 20 ? ' ' + t('f_warn20') : ''}`}`;
 };
 const OFFICE = ['feasibility', 'design', 'plates', 'die_check', 'montage', 'client_approval'];
 const open = new Set(), forced = new Set();
@@ -51,7 +52,7 @@ export async function render(m) {
     <div class="grid"><label><small>${t('f_pw')}</small><input data-k="pw" type="number" inputmode="decimal" step="any" min="0" value="${i.piece_w_cm ?? ''}"></label><label><small>${t('f_pl')}</small><input data-k="pl" type="number" inputmode="decimal" step="any" min="0" value="${i.piece_l_cm ?? ''}"></label></div>
     <div class="grid"><label><small>${S.lang === 'ar' ? 'فورمات في الورقة الكبيرة' : 'Formats par grande feuille'}</small><input data-k="fmt" type="number" inputmode="numeric" min="1" step="1" placeholder="4" value="${Number(i.pieces_per_format) > 1 && Number(i.pieces_per_sheet) > 0 && Number(i.pieces_per_sheet) % Number(i.pieces_per_format) === 0 && Number(i.pieces_per_sheet) !== Number(i.pieces_per_format) ? Number(i.pieces_per_sheet) / Number(i.pieces_per_format) : ''}"></label><label><small>${S.lang === 'ar' ? 'قطع في الفورمة (تيراج واحد)' : 'Pièces par format (1 tirage)'}</small><input data-k="ppf" type="number" inputmode="numeric" min="1" step="1" placeholder="10" value="${Number(i.pieces_per_format) > 1 ? Number(i.pieces_per_format) : ''}"></label></div>
     <div class="grid"><label><small>${t('f_pps')}</small><input data-k="pps" type="number" inputmode="numeric" min="1" step="1" readonly style="background:#EEF1F6" value="${i.pieces_per_sheet ?? ''}"></label><button class="btn out" data-calc="${i.id}" style="align-self:end">${t('f_calc')}</button></div>
-    <div data-res class="muted">${resLine(i, Number(i.sheet_w_cm), Number(i.sheet_l_cm), Number(i.piece_w_cm), Number(i.piece_l_cm), Number(i.pieces_per_sheet), i.quantity)}</div><div class="err" data-e role="alert"></div>
+    <div data-res class="muted">${resLine(i, Number(i.sheet_w_cm), Number(i.sheet_l_cm), Number(i.piece_w_cm), Number(i.piece_l_cm), Number(i.pieces_per_sheet), i.quantity, Number(i.pieces_per_format) > 1 && Number(i.pieces_per_sheet) % Number(i.pieces_per_format) === 0 ? Number(i.pieces_per_sheet) / Number(i.pieces_per_format) : 0)}</div><div class="err" data-e role="alert"></div>
     <button class="btn" data-fs="${i.id}">${t('f_save')}</button></div>`;
   };
   const pct = mine => {
@@ -118,7 +119,7 @@ export async function render(m) {
       if (!(f > 0)) return;
       const tot = Math.floor(f) * Math.floor(p), i = its.find(x => x.id === c.dataset.item);
       c.querySelector('[data-k=pps]').value = tot;
-      c.querySelector('[data-res]').textContent = resLine(i, Number(c.querySelector('[data-k=sw]').value), Number(c.querySelector('[data-k=sl]').value), Number(c.querySelector('[data-k=pw]').value), Number(c.querySelector('[data-k=pl]').value), tot, Number(i.quantity));
+      c.querySelector('[data-res]').textContent = resLine(i, Number(c.querySelector('[data-k=sw]').value), Number(c.querySelector('[data-k=sl]').value), Number(c.querySelector('[data-k=pw]').value), Number(c.querySelector('[data-k=pl]').value), tot, Number(i.quantity), Math.floor(f));
     };
     ['fmt', 'ppf'].forEach(k => (c.querySelector(`[data-k=${k}]`).oninput = upd));
     c._upd = upd;
