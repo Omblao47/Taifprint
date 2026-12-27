@@ -49,8 +49,8 @@ export async function render(m) {
     <div data-sizes class="f"></div>
     <div class="grid"><label><small>${t('f_sw')}</small><input data-k="sw" type="number" inputmode="decimal" step="any" min="0" value="${i.sheet_w_cm ?? ''}"></label><label><small>${t('f_sl')}</small><input data-k="sl" type="number" inputmode="decimal" step="any" min="0" value="${i.sheet_l_cm ?? ''}"></label></div>
     <div class="grid"><label><small>${t('f_pw')}</small><input data-k="pw" type="number" inputmode="decimal" step="any" min="0" value="${i.piece_w_cm ?? ''}"></label><label><small>${t('f_pl')}</small><input data-k="pl" type="number" inputmode="decimal" step="any" min="0" value="${i.piece_l_cm ?? ''}"></label></div>
-    <div class="grid"><label><small>${S.lang === 'ar' ? 'فورمات في الورقة الكبيرة' : 'Formats par grande feuille'}</small><input data-k="fmt" type="number" inputmode="numeric" min="1" step="1" placeholder="4" value="${Number(i.pieces_per_format) > 1 && Number(i.pieces_per_sheet) > 0 && Number(i.pieces_per_sheet) % Number(i.pieces_per_format) === 0 ? Number(i.pieces_per_sheet) / Number(i.pieces_per_format) : ''}"></label><label><small>${S.lang === 'ar' ? 'قطع في الفورمة (تيراج واحد)' : 'Pièces par format (1 tirage)'}</small><input data-k="ppf" type="number" inputmode="numeric" min="1" step="1" placeholder="10" value="${Number(i.pieces_per_format) > 1 ? Number(i.pieces_per_format) : ''}"></label></div>
-    <div class="grid"><label><small>${t('f_pps')}</small><input data-k="pps" type="number" inputmode="numeric" min="1" step="1" value="${i.pieces_per_sheet ?? ''}"></label><button class="btn out" data-calc="${i.id}" style="align-self:end">${t('f_calc')}</button></div>
+    <div class="grid"><label><small>${S.lang === 'ar' ? 'فورمات في الورقة الكبيرة' : 'Formats par grande feuille'}</small><input data-k="fmt" type="number" inputmode="numeric" min="1" step="1" placeholder="4" value="${Number(i.pieces_per_format) > 1 && Number(i.pieces_per_sheet) > 0 && Number(i.pieces_per_sheet) % Number(i.pieces_per_format) === 0 && Number(i.pieces_per_sheet) !== Number(i.pieces_per_format) ? Number(i.pieces_per_sheet) / Number(i.pieces_per_format) : ''}"></label><label><small>${S.lang === 'ar' ? 'قطع في الفورمة (تيراج واحد)' : 'Pièces par format (1 tirage)'}</small><input data-k="ppf" type="number" inputmode="numeric" min="1" step="1" placeholder="10" value="${Number(i.pieces_per_format) > 1 ? Number(i.pieces_per_format) : ''}"></label></div>
+    <div class="grid"><label><small>${t('f_pps')}</small><input data-k="pps" type="number" inputmode="numeric" min="1" step="1" readonly style="background:#EEF1F6" value="${i.pieces_per_sheet ?? ''}"></label><button class="btn out" data-calc="${i.id}" style="align-self:end">${t('f_calc')}</button></div>
     <div data-res class="muted">${resLine(i, Number(i.sheet_w_cm), Number(i.sheet_l_cm), Number(i.piece_w_cm), Number(i.piece_l_cm), Number(i.pieces_per_sheet), i.quantity)}</div><div class="err" data-e role="alert"></div>
     <button class="btn" data-fs="${i.id}">${t('f_save')}</button></div>`;
   };
@@ -114,13 +114,19 @@ export async function render(m) {
   // فورمات × قطع الفورمة = القطع في الورقة الكبيرة (يُحسب تلقائياً)
   m.querySelectorAll('[data-item]').forEach(c => {
     const upd = () => {
-      const f = Number(c.querySelector('[data-k=fmt]').value), p = Number(c.querySelector('[data-k=ppf]').value);
-      if (!(f > 0 && p > 0)) return;
+      const f = Number(c.querySelector('[data-k=fmt]').value), p = Number(c.querySelector('[data-k=ppf]').value) || 1;
+      if (!(f > 0)) return;
       const tot = Math.floor(f) * Math.floor(p), i = its.find(x => x.id === c.dataset.item);
       c.querySelector('[data-k=pps]').value = tot;
       c.querySelector('[data-res]').textContent = resLine(i, Number(c.querySelector('[data-k=sw]').value), Number(c.querySelector('[data-k=sl]').value), Number(c.querySelector('[data-k=pw]').value), Number(c.querySelector('[data-k=pl]').value), tot, Number(i.quantity));
     };
     ['fmt', 'ppf'].forEach(k => (c.querySelector(`[data-k=${k}]`).oninput = upd));
+    c._upd = upd;
+    const g = k => Number(c.querySelector(`[data-k=${k}]`).value);
+    if (!c.querySelector('[data-k=fmt]').value && g('sw') > 0 && g('sl') > 0 && g('pw') > 0 && g('pl') > 0) {
+      const ii = its.find(x => x.id === c.dataset.item);
+      calcPieces({ w: g('sw'), l: g('sl') }, { w: g('pw'), l: g('pl') }, Number(ii.quantity), ctx.params).then(b => { if (b && b.pieces_per_sheet > 0 && !c.querySelector('[data-k=fmt]').value) { c.querySelector('[data-k=fmt]').value = b.pieces_per_sheet; upd(); } }).catch(() => {});
+    }
   });
   const num = (c, k) => (val(c, k).value === '' ? null : Number(val(c, k).value));
 
@@ -193,8 +199,8 @@ export async function render(m) {
     try {
       const best = await calcPieces({ w: sw, l: sl }, { w: pw, l: pl }, Number(i.quantity), ctx.params);
       if (!best) return (e.textContent = t('f_calcerr'));
-      val(c, 'pps').value = best.pieces_per_sheet;
-      r.textContent = resLine(i, sw, sl, pw, pl, best.pieces_per_sheet, Number(i.quantity));
+      val(c, 'fmt').value = best.pieces_per_sheet;
+      if (c._upd) c._upd(); else { val(c, 'pps').value = best.pieces_per_sheet; r.textContent = resLine(i, sw, sl, pw, pl, best.pieces_per_sheet, Number(i.quantity)); }
     } catch (x) { console.error(x); e.textContent = t('f_calcerr') + ': ' + (x.message || x); }
   }));
   m.querySelectorAll('[data-fs]').forEach(b => (b.onclick = async () => {
