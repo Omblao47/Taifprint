@@ -123,11 +123,17 @@ export async function render(m) {
     };
     ['fmt', 'ppf'].forEach(k => (c.querySelector(`[data-k=${k}]`).oninput = upd));
     c._upd = upd;
-    const g = k => Number(c.querySelector(`[data-k=${k}]`).value);
-    if (!c.querySelector('[data-k=fmt]').value && g('sw') > 0 && g('sl') > 0 && g('pw') > 0 && g('pl') > 0) {
-      const ii = its.find(x => x.id === c.dataset.item);
-      calcPieces({ w: g('sw'), l: g('sl') }, { w: g('pw'), l: g('pl') }, Number(ii.quantity), ctx.params).then(b => { if (b && b.pieces_per_sheet > 0 && !c.querySelector('[data-k=fmt]').value) { c.querySelector('[data-k=fmt]').value = b.pieces_per_sheet; upd(); } }).catch(() => {});
-    }
+    // تعبئة تلقائية: فورمات الورقة الكبيرة من المقاسات، وقطع الفورمة من (إجمالي القطع ÷ كمية السحب)
+    try {
+      const g = k => Number(c.querySelector(`[data-k=${k}]`).value), ii = its.find(x => x.id === c.dataset.item) || {};
+      const fe = c.querySelector('[data-k=fmt]'), pe = c.querySelector('[data-k=ppf]');
+      if (!pe.value) { const tq = Number(ii.quantity), pc = Number(ii.qty_pcs); if (tq > 0 && pc > tq && pc % tq === 0) pe.value = pc / tq; }
+      if (!fe.value && g('sw') > 0 && g('sl') > 0 && g('pw') > 0 && g('pl') > 0) {
+        const e = 1e-9, f = Math.max(Math.floor(g('sw') / g('pw') + e) * Math.floor(g('sl') / g('pl') + e), Math.floor(g('sw') / g('pl') + e) * Math.floor(g('sl') / g('pw') + e));
+        if (f > 0) fe.value = f;
+      }
+      upd();
+    } catch (x) { console.warn('auto fmt', x); }
   });
   const num = (c, k) => (val(c, k).value === '' ? null : Number(val(c, k).value));
 
